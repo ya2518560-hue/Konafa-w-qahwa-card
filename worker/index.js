@@ -62,7 +62,7 @@ export default {
         const em = await adminEmail(env, (req.headers.get("Authorization") || "").replace("Bearer ", ""));
         if (!em || em !== env.ADMIN_EMAIL.toLowerCase()) return out({ error: "forbidden" }, 403);
         const at = await token(env);
-        const r = await fetch(CLASS_API + CLASS, { method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ locations: LOCATIONS }) });
+        const r = await fetch(CLASS_API + CLASS, { method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ locations: LOCATIONS, reviewStatus: "UNDER_REVIEW" }) });
         if (r.status === 404) return out({ ok: true, patched: false, note: "class not created yet; it will include locations on first save" });
         if (!r.ok) return out({ error: "wallet error", status: r.status }, 502);
         return out({ ok: true, patched: true });
