@@ -1,0 +1,20 @@
+{
+  "name": "كنافة وقهوة - كارت الولاء",
+  "short_name": "كنافة وقهوة",
+  "description": "كارت الولاء",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDD8B8",
+  "theme_color": "#3b241b",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

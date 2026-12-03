@@ -10,7 +10,7 @@ body{margin:0;background:#f4efe8;color:#2b1d17;font-family:system-ui,-apple-syst
 main{max-width:560px;margin:0 auto}
 h2{font-size:17px;margin:0 0 10px}
 .c{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid #e6dccd}
-.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs button{flex:1 1 auto;min-width:64px;padding:8px 6px;font-size:14px}
 button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #cdbba4;background:#fff;color:#2b1d17;cursor:pointer}
 button.p,.tabs button.on{background:#3b241b;color:#EDD8B8;border-color:#3b241b;font-weight:700}
 button.sm{padding:5px 9px;font-size:13px}
@@ -29,7 +29,7 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
   <label>الإيميل</label><input id="lm" type="email"><label>الباسورد</label><input id="lp" type="password">
   <button class="p" id="lgo" style="width:100%">دخول</button><div id="lerr" class="bad"></div></div>
 <div id="app" class="hide">
-  <div class="tabs"><button data-t="t1" class="on">📷 مسح</button><button data-t="t2">👥 العملاء</button><button data-t="t4">🔔 تذكيرات</button><button data-t="t3">⚙️ الكارت</button><button id="lout">خروج</button></div>
+  <div class="tabs"><button data-t="t1" class="on">📷 مسح</button><button data-t="t2">👥 العملاء</button><button data-t="t4">🔔 تذكيرات</button><button data-t="t5">📊 إحصائيات</button><button data-t="t3">⚙️ الكارت</button><button id="lout">خروج</button></div>
 
   <div id="t1" class="c"><h2>مسح كود العميل</h2>
     <video id="v" playsinline muted></video><canvas id="cv" class="hide"></canvas><div id="ss" class="mut" style="margin-top:6px"></div>
@@ -45,12 +45,18 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
   <div id="t2" class="c hide"><h2>العملاء <span class="mut" id="cnt"></span></h2>
     <input id="q" placeholder="بحث بالاسم أو الموبايل"><div id="list"></div></div>
 
+  <div id="t5" class="hide">
+    <div class="c"><h2>النهارده</h2><div class="g2"><div class="c" style="margin:0"><div class="big" id="stN">0</div><div class="mut" style="text-align:center">عملاء جداد</div></div><div class="c" style="margin:0"><div class="big" id="stT">0</div><div class="mut" style="text-align:center">عملاء اتختموا أو استلموا</div></div></div></div>
+    <div class="c"><h2>كل العملاء</h2><div class="g2"><div class="c" style="margin:0"><div class="big" id="stA">0</div><div class="mut" style="text-align:center">إجمالي العملاء</div></div><div class="c" style="margin:0"><div class="big" id="stR">0</div><div class="mut" style="text-align:center">جوائز اتسلمت</div></div><div class="c" style="margin:0"><div class="big" id="stS">0</div><div class="mut" style="text-align:center">أختام على الكروت دلوقتي</div></div><div class="c" style="margin:0"><div class="big" id="stC">0</div><div class="mut" style="text-align:center">قريبين من الجائزة (ناقصهم ختم)</div></div></div></div>
+    <div class="c"><h2>الأكتر أختام</h2><div id="stTop"></div><div class="mut">عملاء اتختموا النهارده = آخر ختم أو استلام جائزة حصل النهارده. الأرقام من بيانات العملاء الحالية.</div></div>
+  </div>
   <div id="t4" class="hide">
     <div class="c"><h2>الغايبين</h2><label>غايب بقاله كام يوم؟</label><input id="aDays" type="number" value="14"><div id="aList"></div></div>
     <div class="c"><h2>أعياد الميلاد (النهارده وخلال ٧ أيام)</h2><div id="bList"></div></div>
     <div class="c"><h2>نص الرسائل</h2><div class="mut">اكتب {name} للاسم، {left} للأختام الباقية، {reward} للجائزة</div>
       <label>رسالة الغايبين</label><textarea id="mAway" rows="3"></textarea>
       <label>رسالة عيد الميلاد</label><textarea id="mBday" rows="3"></textarea>
+      <label>تنبيه "ختم واحد وتاخد الجائزة" (مرة في الأسبوع، بيوصل للي ضاف الكارت للمحفظة)</label><textarea id="mNudge" rows="2"></textarea>
       <button class="p" id="mSave" style="width:100%">حفظ النصوص</button></div>
   </div>
   <div id="t3" class="hide">
@@ -79,7 +85,7 @@ firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=fireba
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cfgRef=db.collection("config").doc("main");
-const D={name:"كنافة وقهوة",sub:"أصل النابلسية",need:6,reward:"هديتك 🎁",welcome:"اجمع أختامك واستلم هديتك",msgAway:"وحشتنا يا {name} ☕ لسه فاضلك {left} أختام وتاخد {reward}. نورنا!",msgBday:"كل سنة وانت طيب يا {name} 🎂 هدية عيد ميلادك مستنياك عندنا!",bg:"#EDD8B8",ink:"#3b241b"};
+const D={name:"كنافة وقهوة",sub:"أصل النابلسية",need:6,reward:"هديتك 🎁",welcome:"اجمع أختامك واستلم هديتك",msgAway:"وحشتنا يا {name} ☕ لسه فاضلك {left} أختام وتاخد {reward}. نورنا!",msgNudge:"فاضلك ختم واحد بس يا {name} ☕ وتاخد {reward}!",msgBday:"كل سنة وانت طيب يا {name} 🎂 هدية عيد ميلادك مستنياك عندنا!",bg:"#EDD8B8",ink:"#3b241b"};
 let cfg=D,customers=[],cur=null,unsubCur=null,subs=[],stream=null,scanning=false;
 
 /* دخول */
@@ -90,13 +96,13 @@ auth.onAuthStateChanged(u=>{
   subs.forEach(f=>f());subs=[];stopScan();
   if(!u)return;
   subs.push(cfgRef.onSnapshot(s=>{cfg={...D,...(s.exists?s.data():{})};fill()}));
-  subs.push(db.collection("customers").orderBy("created","desc").onSnapshot(s=>{customers=s.docs.map(d=>({id:d.id,...d.data()}));list();reminders()},e=>console.error(e)));
+  subs.push(db.collection("customers").orderBy("created","desc").onSnapshot(s=>{customers=s.docs.map(d=>({id:d.id,...d.data()}));list();reminders();stats()},e=>console.error(e)));
   $("lk").textContent=location.href.replace(/admin\.html.*$/,"");
   $("qr").innerHTML="";new QRCode($("qr"),{text:$("lk").textContent,width:170,height:170});
 });
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x==b));
-  ["t1","t2","t3","t4"].forEach(t=>$(t).classList.toggle("hide",t!=b.dataset.t));if(b.dataset.t!="t1")stopScan();
+  ["t1","t2","t3","t4","t5"].forEach(t=>$(t).classList.toggle("hide",t!=b.dataset.t));if(b.dataset.t!="t1")stopScan();
 });
 
 /* سكانر */
@@ -144,10 +150,19 @@ async function sync(id,msg,del){
   catch(e){return{err:String(e.message||e)}}
 }
 const wsMsg=j=>j.err?"تعذر الاتصال بالسيرفر: "+j.err:j.saved?"تم تحديث كارت المحفظة ✔":j.ok?"العميل لسه مضافش الكارت لمحفظته":"خطأ "+(j.status||"")+": "+(j.error||"")+(j.detail?" - "+j.detail:"");
-const upd=(id,o)=>db.collection("customers").doc(id).update(o).then(()=>{if(o.stamps){const e=$("ws");if(e)e.textContent="جاري تحديث المحفظة…";sync(id).then(j=>{if(e)e.textContent=wsMsg(j)})}});
+const upd=(id,o,nd)=>db.collection("customers").doc(id).update(o).then(()=>{if(o.stamps){const e=$("ws");if(e)e.textContent="جاري تحديث المحفظة…";sync(id).then(async j=>{let x="";if(nd&&j.saved){try{x=await nudge(id)}catch(_){}}if(e)e.textContent=wsMsg(j)+x})}});
+/* تنبيه "ختم واحد وتاخد الجائزة": مرة في الأسبوع بالكتير، لو العميل ضاف الكارت للمحفظة */
+async function nudge(id){
+  const ref=db.collection("customers").doc(id),s=await ref.get();if(!s.exists)return"";
+  const c=s.data(),need=+cfg.need;if(c.stamps!==need-1)return"";
+  const prev=ms(c.nudge);if(prev&&Date.now()-prev<7*DAY)return"";
+  const j=await sync(id,fmt(cfg.msgNudge,c));
+  if(j.saved){await ref.update({nudge:FV.serverTimestamp()});return" · اتبعتله تنبيه ختم واحد"}
+  return"";
+}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-w]");if(!b)return;const c=customers.find(x=>x.id==b.dataset.w);if(!c)return;const j=await sync(c.id,fmt(b.dataset.k=="away"?cfg.msgAway:cfg.msgBday,c));alert(wsMsg(j))});
-$("a1").onclick=()=>upd(cur,{stamps:FV.increment(1),last:FV.serverTimestamp()});
-$("a2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)upd(cur,{stamps:FV.increment(n),last:FV.serverTimestamp()})};
+$("a1").onclick=()=>upd(cur,{stamps:FV.increment(1),last:FV.serverTimestamp()},true);
+$("a2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)upd(cur,{stamps:FV.increment(n),last:FV.serverTimestamp()},true)};
 $("a4").onclick=()=>upd(cur,{stamps:FV.increment(-1)});
 $("a3").onclick=()=>upd(cur,{stamps:FV.increment(-(+cfg.need)),rewards:FV.increment(1),last:FV.serverTimestamp()});
 
@@ -179,12 +194,26 @@ function reminders(){
 }
 $("aDays").oninput=reminders;
 $("aList").onclick=$("bList").onclick=e=>{const a=e.target.closest("[data-r]");if(a)upd(a.dataset.r,{rem:FV.serverTimestamp()})};
-$("mSave").onclick=async()=>{try{await cfgRef.set({msgAway:$("mAway").value,msgBday:$("mBday").value},{merge:true});alert("تم الحفظ")}catch(e){alert("تعذر الحفظ")}};
+$("mSave").onclick=async()=>{try{await cfgRef.set({msgAway:$("mAway").value,msgBday:$("mBday").value,msgNudge:$("mNudge").value},{merge:true});alert("تم الحفظ")}catch(e){alert("تعذر الحفظ")}};
+
+/* إحصائيات */
+function stats(){
+  if(!$("stA"))return;
+  const t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime(),need=+cfg.need;
+  const n=customers.length;
+  $("stA").textContent=n;
+  $("stN").textContent=customers.filter(c=>ms(c.created)>=t0).length;
+  $("stT").textContent=customers.filter(c=>ms(c.last)>=t0).length;
+  $("stR").textContent=customers.reduce((x,c)=>x+(+c.rewards||0),0);
+  $("stS").textContent=customers.reduce((x,c)=>x+(+c.stamps||0),0);
+  $("stC").textContent=customers.filter(c=>c.stamps===need-1).length;
+  $("stTop").innerHTML=customers.slice().sort((x,y)=>(y.stamps||0)-(x.stamps||0)).slice(0,5).map(c=>`<div class="row"><b>${esc(c.name)}</b><span class="mut">${esc(c.phone)} · ${+c.stamps||0}/${need}</span></div>`).join("")||'<div class="mut">لا يوجد عملاء</div>';
+}
 
 /* إعدادات الكارت */
 function fill(){
-  if(document.activeElement&&["cName","cSub","cWel","cNeed","cRew","mAway","mBday","aDays"].includes(document.activeElement.id))return;
-  $("cName").value=cfg.name;$("cSub").value=cfg.sub;$("cWel").value=cfg.welcome;$("cNeed").value=cfg.need;$("cRew").value=cfg.reward;$("cBg").value=cfg.bg;$("cInk").value=cfg.ink;$("mAway").value=cfg.msgAway;$("mBday").value=cfg.msgBday;list();reminders();
+  if(document.activeElement&&["cName","cSub","cWel","cNeed","cRew","mAway","mBday","mNudge","aDays"].includes(document.activeElement.id))return;
+  $("cName").value=cfg.name;$("cSub").value=cfg.sub;$("cWel").value=cfg.welcome;$("cNeed").value=cfg.need;$("cRew").value=cfg.reward;$("cBg").value=cfg.bg;$("cInk").value=cfg.ink;$("mAway").value=cfg.msgAway;$("mBday").value=cfg.msgBday;$("mNudge").value=cfg.msgNudge;list();reminders();
 }
 let newLogo=null;
 $("cLogo").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{

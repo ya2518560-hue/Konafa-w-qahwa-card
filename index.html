@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كارت الولاء</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b241b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="كنافة وقهوة">
+<link rel="apple-touch-icon" href="logo.png">
 <style>
 :root{--bg:#EDD8B8;--ink:#3b241b}
 *{box-sizing:border-box}
@@ -21,6 +27,8 @@ h1{margin:8px 0 0;font-size:24px}.sub{opacity:.8;margin-bottom:14px}
 input,button{font:inherit;width:100%;padding:13px;border-radius:12px;border:2px solid var(--ink);margin:6px 0;background:#fff;color:#222}
 button{background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 .hide{display:none}.mut{opacity:.7;font-size:13px}
+button.alt{background:transparent;color:var(--ink);border-color:var(--ink)}
+.ios{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px;margin-top:10px;font-size:14px}.ios button{width:auto;padding:4px 12px;margin:6px 0 0;background:var(--bg);color:var(--ink);font-size:13px}
 </style>
 </head>
 <body><div class="wrap"><div class="card">
@@ -39,6 +47,8 @@ button{background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
   <div class="qr" id="qr"></div>
   <div class="mut" style="margin-top:8px">اعرض الكود للكاشير مع كل طلب</div>
   <button id="gw" class="hide" style="margin-top:10px">إضافة إلى Google Wallet</button>
+  <button id="inv" class="alt" style="margin-top:6px">📲 ادعُ صاحبك على واتساب</button>
+  <div id="ios" class="ios hide">لإضافة الكارت على شاشة الموبايل: اضغط زر المشاركة في Safari ثم "إضافة إلى الشاشة الرئيسية". <button id="iosx">تمام</button></div>
 </div>
 </div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -57,6 +67,7 @@ function render(){
   $("logo").src=cfg.logo;$("nm").textContent=cfg.name;$("sb").textContent=cfg.sub;$("wl").textContent=cfg.welcome;
   $("signup").classList.toggle("hide",!!cust);$("cardv").classList.toggle("hide",!cust);
   $("gw").classList.toggle("hide",!cust||WALLET_URL==="PASTE"||/iPhone|iPad|iPod/.test(navigator.userAgent));
+  $("ios").classList.toggle("hide",!cust||!(window.__iosHint&&window.__iosHint()));
   if(!cust)return;
   const need=+cfg.need,have=Math.min(cust.stamps,need);
   $("hi").textContent="أهلا "+cust.name+" — "+cust.stamps+" / "+need;
@@ -83,6 +94,16 @@ $("go").onclick=async()=>{
   }catch(e){$("er").textContent="حصلت مشكلة، حاول تاني"}
 };
 $("gw").onclick=async()=>{try{const r=await fetch(WALLET_URL+"/link?c="+encodeURIComponent(cid)),j=await r.json();if(j.url)location.href=j.url;else alert("تعذر إنشاء الكارت")}catch(e){alert("تعذر الاتصال")}};
+$("inv").onclick=()=>{
+  const url=location.origin+location.pathname.replace(/index\.html$/,"");
+  const t="جرّب كنافة وقهوة ☕ اعمل كارت الولاء واجمع أختامك واستلم هديتك: "+url;
+  window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank","noopener");
+};
+(function(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  window.__iosHint=()=>ios&&!standalone&&!localStorage.getItem("iosx");
+  $("iosx").onclick=()=>{localStorage.setItem("iosx","1");$("ios").classList.add("hide")};
+})();
 render();
 </script>
 </body>
