@@ -32,8 +32,8 @@ const adminEmail = async (env, tok) => {
   return j.users && j.users[0] && (j.users[0].email || "").toLowerCase();
 };
 const points = (c, f) => ({ label: "الأختام", balance: { string: `${c.stamps || 0} / ${f.need}` } });
-// Shop location (from Youssef, Telegram 53380362). Google decides the lock-screen distance.
-const LOCATIONS = [{ latitude: 31.217106, longitude: 29.940573 }];
+// Shop location (from Youssef, Telegram 53380362). merchantLocations is the field Google uses for geofenced (nearby) notifications; Google sets the radius and the timing.
+const MERCHANT_LOCATIONS = [{ latitude: 31.217106, longitude: 29.940573 }];
 const CLASS_API = "https://walletobjects.googleapis.com/walletobjects/v1/loyaltyClass/";
 const API = "https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject/";
 
@@ -50,7 +50,7 @@ export default {
         const c = await getDoc(env, "customers", id);
         if (!c) return out({ error: "no customer" }, 404);
         const f = await conf(env);
-        const cls = { id: CLASS, issuerName: f.name, programName: f.sub || f.name, reviewStatus: "UNDER_REVIEW", hexBackgroundColor: f.ink, locations: LOCATIONS,
+        const cls = { id: CLASS, issuerName: f.name, programName: f.sub || f.name, reviewStatus: "UNDER_REVIEW", hexBackgroundColor: f.ink, merchantLocations: MERCHANT_LOCATIONS,
           programLogo: { sourceUri: { uri: env.LOGO_URL }, contentDescription: { defaultValue: { language: "ar", value: f.name } } } };
         const obj = { id: `${env.ISSUER_ID}.${id}`, classId: CLASS, state: "ACTIVE", accountId: id, accountName: c.name, loyaltyPoints: points(c, f),
           barcode: { type: "QR_CODE", value: "KQ:" + id, alternateText: c.phone }, textModulesData: [{ header: "الجائزة", body: f.reward }] };
@@ -62,8 +62,8 @@ export default {
         const em = await adminEmail(env, (req.headers.get("Authorization") || "").replace("Bearer ", ""));
         if (!em || em !== env.ADMIN_EMAIL.toLowerCase()) return out({ error: "forbidden" }, 403);
         const at = await token(env);
-        const r = await fetch(CLASS_API + CLASS, { method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ locations: LOCATIONS, reviewStatus: "UNDER_REVIEW" }) });
-        if (r.status === 404) return out({ ok: true, patched: false, note: "class not created yet; it will include locations on first save" });
+        const r = await fetch(CLASS_API + CLASS, { method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ merchantLocations: MERCHANT_LOCATIONS, reviewStatus: "UNDER_REVIEW" }) });
+        if (r.status === 404) return out({ ok: true, patched: false, note: "class not created yet; it will include merchantLocations on first save" });
         if (!r.ok) return out({ error: "wallet error", status: r.status }, 502);
         return out({ ok: true, patched: true });
       }
@@ -87,3 +87,4 @@ export default {
     }
   },
 };
+
