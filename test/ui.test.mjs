@@ -52,7 +52,10 @@ const STUB = `<script>
     u=String(u);
     if(u.indexOf("/stamp")>=0){
       window.__FETCHES.push(u);
-      if(location.search.indexOf("t=stale")>=0) return {ok:false,status:403,json:async function(){return {error:"bad-token"}}};
+      if(location.search.indexOf("t=stale")>=0){
+        window.__STALE=(window.__STALE||0)+1;
+        if(window.__STALE===1) return {ok:false,status:403,json:async function(){return {error:"bad-token"}}};
+      }
       if(location.search.indexOf("t=slow")>=0){
         window.__FIRST=(window.__FIRST||0)+1;
         if(window.__FIRST===1) return {ok:false,status:404,json:async function(){return {error:"no-customer"}}};
@@ -78,15 +81,14 @@ const HARNESS = `<script>
     chk("grid",g.children.length===6,g.children.length);
     chk("bar",fl.style.width===Math.round(Math.min(window.__CUST.stamps,6)/6*100)+"%",fl.style.width);
     chk("counter",pn.textContent===window.__CUST.stamps+" من 6",pn.textContent);
-    chk("disabled",b.disabled===true);
+    chk("enabled",b.disabled===false);
     chk("label",b.textContent.indexOf("اختم زيارتك")>=0,b.textContent);
-    chk("hintShown",document.getElementById("stm").textContent.indexOf("امسح كود الستاند عند الكاشير")>=0,
-       document.getElementById("stm").textContent);
+    chk("noHint",document.getElementById("stm").textContent==="",document.getElementById("stm").textContent);
     b.click();
     chk("waLink",document.getElementById("wa").getAttribute("href")==="https://wa.me/201299966048",document.getElementById("wa").getAttribute("href"));
     chk("noInvite",!document.getElementById("inv"));
     chk("walletLabel",document.getElementById("gw").textContent.indexOf("أضف الكارت")>=0);
-    chk("noRequestWhenLocked",window.__FETCHES.length===0,window.__FETCHES.length);
+    chk("requestOnTap",window.__FETCHES.length===1,window.__FETCHES.length);
     document.title="SELFTEST|"+R.join("|");
   },1700);
 })();
@@ -117,7 +119,7 @@ function serve(html) {
 
 const CHROME = chromePath();
 
-test("card with no stand token: stamp button disabled, hint shown, no request on tap", { skip: CHROME ? false : "no chrome binary" }, async () => {
+test("card with no stand token (the printed stand): the button is enabled and the tap stamps", { skip: CHROME ? false : "no chrome binary" }, async () => {
   const { srv, port } = await serve(buildPage());
   try {
     const dom = await run(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--virtual-time-budget=9000", "--dump-dom",
@@ -157,7 +159,7 @@ test("a card written a second ago: the first tap gets no-customer and the card r
   } finally { srv.closeAllConnections?.(); srv.close(); }
 });
 
-test("a stale stand token: the card says the code is old, drops it, and stays locked", { skip: CHROME ? false : "no chrome binary" }, async () => {
+test("a stale stand token: the card drops it and stamps again without one", { skip: CHROME ? false : "no chrome binary" }, async () => {
   const html = buildPage(false).replace("</body>", `<script>
   (function(){
     var b=document.getElementById("stp"),R=[];
@@ -166,11 +168,11 @@ test("a stale stand token: the card says the code is old, drops it, and stays lo
       chk("enabled",b.disabled===false);
       b.click();
       setTimeout(function(){
-        var stm=document.getElementById("stm").textContent;
-        chk("oldCodeMessage",stm.indexOf("قديم")>=0,stm);
-        chk("locked",b.disabled===true);
+        chk("twoRequests",window.__FETCHES.length===2,window.__FETCHES.length);
+        chk("counter",document.getElementById("pn").textContent==="3 من 6",document.getElementById("pn").textContent);
+        chk("done",b.textContent.indexOf("تم الختم")>=0,b.textContent);
         chk("tokenGone",location.search.indexOf("t=")<0,location.search);
-        chk("stampCountUnchanged",window.__CUST.stamps===2,window.__CUST.stamps);
+        chk("noOldCodeMessage",document.getElementById("stm").textContent==="",document.getElementById("stm").textContent);
         document.title="SELFTEST|"+R.join("|");
       },900);
     },1700);
@@ -184,7 +186,7 @@ test("a stale stand token: the card says the code is old, drops it, and stays lo
     assert.ok(title.startsWith("SELFTEST|"), "page did not finish rendering: " + title.slice(0, 120));
     const fails = title.split("|").filter(x => x.startsWith("FAIL"));
     assert.deepEqual(fails, [], "failed checks: " + fails.join(", "));
-    assert.equal(title.split("|").filter(x => x.startsWith("PASS")).length, 5);
+    assert.equal(title.split("|").filter(x => x.startsWith("PASS")).length, 6);
   } finally { srv.closeAllConnections?.(); srv.close(); }
 });
 

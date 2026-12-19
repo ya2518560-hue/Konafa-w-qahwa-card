@@ -304,7 +304,7 @@ async function loadLog(id){
 }
 const ACT={stamp:"ختم",delete:"مسح ختم",reward:"استلام جائزة",note:"ملاحظة"};
 const logRow=e=>`<div class="lg"><div><b>${ACT[e.action]||esc(e.action)} <span dir="ltr">${e.delta>0?"+"+e.delta:(e.delta||"")}</span></b>
-<div class="mut">${dt(e.ts)} · ${e.actor==="customer"?"العميل":"الكاشير"}${e.by?" ("+esc(e.by)+")":""}${e.reason?" · "+esc(e.reason):""}${e.after?" · بعدها "+e.after:""}</div></div></div>`;
+<div class="mut">${dt(e.ts)} · ${e.actor==="customer"?"العميل":"الكاشير"}${e.by?" ("+esc(e.by)+")":""}${e.reason?" · "+esc(e.reason):""}${e.after?" · بعدها "+e.after:""}${e.via==="no-token"?" · بدون توكن":""}</div></div></div>`;
 let lastDel=null;
 function drawDel(){
   const box=$("dlist"),rows=lastDel||[];

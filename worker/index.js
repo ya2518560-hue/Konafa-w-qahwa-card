@@ -173,8 +173,10 @@ export default {
         const f = await conf(env), st = await standToken(env);
         // لو الـservice account مش قادر يقرأ، نقول السبب بدل ما ندّعي إن التوكن غلط
         if (st.error) return out({ error: "firestore", status: st.error, hint: st.error === 403 ? "service account needs roles/datastore.user" : undefined, detail: String(st.body || "").slice(0, 300) }, 502);
-        // الختم لازم يتعمل من ستاند الفرع: التوكن إلزامي، ومفيش توكن = الختم مقفول
-        if (!st.token || String(body.t || "") !== st.token) return out({ error: "bad-token" }, 403);
+        // الستاند المطبوع القديم بيوصّل للينك الكارت من غير توكن، فبنقبل الختم من غير توكن كمان.
+        // لو فيه توكن مبعوت فلازم يكون صح (توكن قديم/غلط = مرفوض)، والسجل بيسجّل الختم جه من إيه.
+        const sent = String(body.t || ""), via = sent ? "stand" : "no-token";
+        if (sent && (!st.token || sent !== st.token)) return out({ error: "bad-token" }, 403);
         const need = Math.max(1, +f.need || 6), cdMs = cdHours(f) * 3600e3;
         let last = null, finalDoc = null;
         for (let attempt = 0; attempt < 4; attempt++) {
@@ -188,7 +190,7 @@ export default {
             { update: { name: `projects/${env.PROJECT}/databases/(default)/documents/customers/${id}`, fields: { stamps: INT(stamps + 1), lastStampAt: TS(now), last: TS(now) } },
               updateMask: { fieldPaths: ["stamps", "lastStampAt", "last"] }, currentDocument: { updateTime: cur.updateTime } },
             { update: { name: `projects/${env.PROJECT}/databases/(default)/documents/customers/${id}/log/${crypto.randomUUID()}`, fields: {
-                ts: TS(now), phone: STR(id), action: STR("stamp"), actor: STR("customer"), delta: INT(1), after: INT(stamps + 1), by: STR(""), reason: STR("") } },
+                ts: TS(now), phone: STR(id), action: STR("stamp"), actor: STR("customer"), delta: INT(1), after: INT(stamps + 1), by: STR(""), reason: STR(""), via: STR(via) } },
               currentDocument: { exists: false } }
           ];
           const r = await fsCommit(env, writes);

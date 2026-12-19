@@ -185,14 +185,14 @@ function stampUI(){
   const b=$("stp"),m=$("stm");if(!b)return;
   if(!cust){b.disabled=true;m.textContent="";return}
   const need=Math.max(1,+cfg.need||6),now=Date.now(),last=msOf(cust.lastStampAt);
-  const full=cust.stamps>=need,cooling=(last>0&&now<last+CDms())||now<lockUntil,noTok=!STOKEN||badTok;
-  const locked=full||cooling||noTok,justDone=now<doneUntil;
+  const full=cust.stamps>=need,cooling=(last>0&&now<last+CDms())||now<lockUntil;
+  const locked=full||cooling,justDone=now<doneUntil;
   b.disabled=locked||justDone;
   b.classList.toggle("done",justDone);
   b.textContent=justDone?"تم الختم ☕":"اختم زيارتك ☕";
   b.classList.toggle("pulse",!locked&&!justDone);
   if(justDone){m.textContent="";return}
-  m.textContent=staleTok?"الكود اللي مسحته قديم — امسح كود الستاند الحالي عند الكاشير":((noTok&&!cooling&&!full)?"امسح كود الستاند عند الكاشير":"");
+  m.textContent=staleTok?"الكود اللي مسحته قديم — امسح كود الستاند الحالي عند الكاشير":"";
 }
 function ripple(e){
   const b=$("stp"),r=document.createElement("span");r.className="ripple";
@@ -248,9 +248,12 @@ $("stp").onclick=async e=>{
   try{
     const post=async()=>{const r=await fetch(WALLET_URL+"/stamp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:cid,t:STOKEN})});return await r.json().catch(()=>({}))};
     let j=await post();
+    // توكن قديم (ستانب مطبوع قبل تغيير التوكن): بنشيله وبنختم عادي من غير توكن
+    if(j.error==="bad-token"){badTok=true;staleTok=true;STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid));j=await post()}
     // الكارت لسه بيتكتب في قاعدة البيانات (أول مرة): نستنى لحظة ونجرب تاني بدل ما نقول للعميل حصلت مشكلة
     if(j.error==="no-customer"){await new Promise(r=>setTimeout(r,900));j=await post()}
     if(j.ok){
+      staleTok=false;
       celebrate(j.stamps||cust.stamps+1,j.need||+cfg.need);
       // شيل التوكن من العنوان: الكارت اللي على الشاشة الرئيسية بعد كده ما يقدرش يختم من أي مكان
       STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid));

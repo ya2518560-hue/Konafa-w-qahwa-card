@@ -43,26 +43,40 @@ test("a scan at the stand stamps: +1, log entry, wallet synced", async () => {
   assert.equal(l[0].after, 1);
 });
 
-test("without the stand token there is no stamp (opening the link at home)", async () => {
+test("the printed stand (plain card link, no token) stamps and is logged as no-token", async () => {
   const { f, stamp, log } = setup();
   seedCustomer(f, PHONE, { stamps: 0 });
   const a = await stamp(PHONE, null);          // plain link, no token
-  const b = await stamp(PHONE, "");            // empty token
-  const c = await stamp(PHONE, "stand-xyz");   // wrong token
-  for (const r of [a, b, c]) {
-    assert.equal(r.status, 403);
-    assert.equal(r.json.error, "bad-token");
-  }
+  assert.equal(a.status, 200);
+  assert.equal(a.json.stamps, 1);
+  assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 1);
+  assert.equal(log(PHONE).length, 1);
+  assert.equal(log(PHONE)[0].via, "no-token");
+});
+
+test("a stand token still works and is logged as stand", async () => {
+  const { f, stamp, log } = setup();
+  seedCustomer(f, PHONE, { stamps: 0 });
+  assert.equal((await stamp(PHONE)).status, 200);
+  assert.equal(log(PHONE)[0].via, "stand");
+});
+
+test("a wrong token is refused and changes nothing", async () => {
+  const { f, stamp, log } = setup();
+  seedCustomer(f, PHONE, { stamps: 0 });
+  const c = await stamp(PHONE, "stand-xyz");
+  assert.equal(c.status, 403);
+  assert.equal(c.json.error, "bad-token");
   assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 0);
   assert.equal(log(PHONE).length, 0);
 });
 
-test("no token configured at all = closed, not open", async () => {
+test("no token configured: the plain link still stamps, a sent token is still checked", async () => {
   const { f, stamp } = setup({ stampToken: "" });
   seedCustomer(f, PHONE, { stamps: 0 });
-  assert.equal((await stamp(PHONE, null)).status, 403);
   assert.equal((await stamp(PHONE, "anything")).status, 403);
-  assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 0);
+  assert.equal((await stamp(PHONE, null)).status, 200);
+  assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 1);
 });
 
 test("a token left in the public config doc no longer unlocks the stamp", async () => {
@@ -73,11 +87,12 @@ test("a token left in the public config doc no longer unlocks the stamp", async 
   assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 0);
 });
 
-test("the token is what unlocks the stamp, not the cooldown: after 4h a tokenless scan is still refused", async () => {
+test("the cooldown applies to the plain link too: after 4h it stamps, right after it does not", async () => {
   const { f, stamp } = setup();
   seedCustomer(f, PHONE, { stamps: 2, lastStampAt: Date.now() - 9 * HOUR });
-  assert.equal((await stamp(PHONE, null)).status, 403);
-  assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 2);
+  assert.equal((await stamp(PHONE, null)).status, 200);
+  assert.equal(un(f.get("customers/" + PHONE).fields).stamps, 3);
+  assert.equal((await stamp(PHONE, null)).status, 429);
   assert.equal((await stamp(PHONE)).json.stamps, 3);
 });
 
