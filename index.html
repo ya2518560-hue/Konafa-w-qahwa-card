@@ -246,8 +246,10 @@ $("stp").onclick=async e=>{
   if(!cid||$("stp").disabled)return;
   $("stp").disabled=true;$("stp").classList.remove("pulse");ripple(e);
   try{
-    const r=await fetch(WALLET_URL+"/stamp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:cid,t:STOKEN})});
-    const j=await r.json().catch(()=>({}));
+    const post=async()=>{const r=await fetch(WALLET_URL+"/stamp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:cid,t:STOKEN})});return await r.json().catch(()=>({}))};
+    let j=await post();
+    // الكارت لسه بيتكتب في قاعدة البيانات (أول مرة): نستنى لحظة ونجرب تاني بدل ما نقول للعميل حصلت مشكلة
+    if(j.error==="no-customer"){await new Promise(r=>setTimeout(r,900));j=await post()}
     if(j.ok){
       celebrate(j.stamps||cust.stamps+1,j.need||+cfg.need);
       // شيل التوكن من العنوان: الكارت اللي على الشاشة الرئيسية بعد كده ما يقدرش يختم من أي مكان

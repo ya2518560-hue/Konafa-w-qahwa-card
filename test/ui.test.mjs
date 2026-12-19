@@ -53,6 +53,10 @@ const STUB = `<script>
     if(u.indexOf("/stamp")>=0){
       window.__FETCHES.push(u);
       if(location.search.indexOf("t=stale")>=0) return {ok:false,status:403,json:async function(){return {error:"bad-token"}}};
+      if(location.search.indexOf("t=slow")>=0){
+        window.__FIRST=(window.__FIRST||0)+1;
+        if(window.__FIRST===1) return {ok:false,status:404,json:async function(){return {error:"no-customer"}}};
+      }
       return {ok:true,status:200,json:async function(){
         window.__CUST.stamps++;
         return {ok:true,stamps:window.__CUST.stamps,need:6,reward:CFG.reward,wallet:"saved"};
@@ -123,6 +127,33 @@ test("card with no stand token: stamp button disabled, hint shown, no request on
     const fails = title.split("|").filter(x => x.startsWith("FAIL"));
     assert.deepEqual(fails, [], "failed checks: " + fails.join(", "));
     assert.equal(title.split("|").filter(x => x.startsWith("PASS")).length, 12);
+  } finally { srv.closeAllConnections?.(); srv.close(); }
+});
+
+test("a card written a second ago: the first tap gets no-customer and the card retries once, then stamps", { skip: CHROME ? false : "no chrome binary" }, async () => {
+  const html = buildPage(false).replace("</body>", `<script>
+  (function(){
+    var b=document.getElementById("stp"),R=[];
+    function chk(n,c,v){R.push((c?"PASS":"FAIL")+" "+n+(v!==undefined?"="+v:""))}
+    setTimeout(function(){
+      b.click();
+      setTimeout(function(){
+        chk("twoRequests",window.__FETCHES.length===2,window.__FETCHES.length);
+        chk("counter",document.getElementById("pn").textContent==="3 من 6",document.getElementById("pn").textContent);
+        chk("done",b.textContent.indexOf("تم الختم")>=0,b.textContent);
+        document.title="SELFTEST|"+R.join("|");
+      },2200);
+    },1700);
+  })();
+  </script></body>`);
+  const { srv, port } = await serve(html);
+  try {
+    const dom = await run(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--virtual-time-budget=9000", "--dump-dom",
+      `http://127.0.0.1:${port}/?c=01000000000&t=slow`]);
+    const title = (dom.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
+    assert.ok(title.startsWith("SELFTEST|"), "page did not finish rendering: " + title.slice(0, 120));
+    const fails = title.split("|").filter(x => x.startsWith("FAIL"));
+    assert.deepEqual(fails, [], "failed checks: " + fails.join(", "));
   } finally { srv.closeAllConnections?.(); srv.close(); }
 });
 
