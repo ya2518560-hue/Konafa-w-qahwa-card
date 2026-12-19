@@ -76,10 +76,10 @@ const fsCommit = async (env, writes) => {
   return { ok: r.ok, status: r.status, body };
 };
 const fsQuery = async (env, parent, collectionId, limit) => {
-  const r = await fsReq(env, "", { method: "POST", suffix: ":runQuery", body: JSON.stringify({ structuredQuery: {
-    parent: `projects/${env.PROJECT}/databases/(default)/documents` + (parent ? "/" + parent : ""),
+  // الأب بيتحط في المسار (`.../documents/<parent>:runQuery`)، مش جوه structuredQuery — غير كده Firestore بيرفض الطلب
+  const r = await fsReq(env, parent, { method: "POST", suffix: ":runQuery", body: JSON.stringify({ structuredQuery: {
     from: [{ collectionId }], orderBy: [{ field: { fieldPath: "ts" }, direction: "DESCENDING" }], limit } }) });
-  if (!r.ok) return { error: r.status };
+  if (!r.ok) return { error: r.status, body: await r.text() };
   const arr = await r.json();
   return { rows: (arr || []).filter(x => x.document).map(x => ({ id: x.document.name.split("/").pop(), ...fromFs(x.document.fields || {}) })) };
 };
@@ -237,12 +237,12 @@ export default {
         const limit = Math.min(200, Math.max(1, +u.searchParams.get("limit") || 50));
         if (u.searchParams.get("recent")) {
           const q = await fsQuery(env, "", "deletions", limit);
-          return q.error ? out({ error: "query", status: q.error }, 502) : out({ entries: q.rows });
+          return q.error ? out({ error: "query", status: q.error, detail: String(q.body || "").slice(0, 300) }, 502) : out({ entries: q.rows });
         }
         const id = normPhone(u.searchParams.get("c"));
         if (!okPhone(id)) return out({ error: "bad-phone" }, 400);
         const q = await fsQuery(env, "customers/" + id, "log", limit);
-        return q.error ? out({ error: "query", status: q.error }, 502) : out({ entries: q.rows });
+        return q.error ? out({ error: "query", status: q.error, detail: String(q.body || "").slice(0, 300) }, 502) : out({ entries: q.rows });
       }
 
       return out({ error: "not found" }, 404);

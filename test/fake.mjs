@@ -82,7 +82,9 @@ export class Fake {
 
       if (suffix === ":runQuery") {
         const { structuredQuery } = JSON.parse(opts.body);
-        const parent = (structuredQuery.parent || "").split("/documents/")[1] || "";
+        // زي Firestore بالظبط: الأب في المسار، وأي parent جوه structuredQuery = 400
+        if ("parent" in structuredQuery) return json({ error: { code: 400, message: "Invalid JSON payload received. Unknown name \"parent\" at 'structured_query'" } }, 400);
+        const parent = path;
         const col = structuredQuery.from[0].collectionId;
         const prefix = (parent ? parent + "/" : "") + col + "/";
         let rows = [...this.docs.entries()].filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"))
