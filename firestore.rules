@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+
+    // Admin = one of these Firebase UIDs, or any document in /admins whose ID is
+    // the admin's UID. To add an admin later, create that document in the
+    // Firebase Console (Firestore > Data > admins) - no rules change needed.
+    // UID comes from the signed Firebase token, so it cannot be spoofed by
+    // typing an email address. /admins has no client rule, so only the Console
+    // or the admin SDK can write it.
+    //   ya2518560@gmail.com     -> gZ37xZ8TeeX8QQS5sMNMX5MBvSV2
+    //   hishamreda2001@outlook.com -> 3XhSj0m8jjZjICyMfvhVoHpYgux1
+    function admin() {
+      return request.auth != null
+        && ( request.auth.uid in [
+              "gZ37xZ8TeeX8QQS5sMNMX5MBvSV2",
+              "3XhSj0m8jjZjICyMfvhVoHpYgux1"
+            ]
+             || exists(/databases/$(database)/documents/admins/$(request.auth.uid)) );
+    }
+
+
+    match /config/{d} { allow read: if true; allow write: if admin(); }
+
+    // توكن الستاند: مستند خاص. الأدمن بس يقراه/يكتبه، والقائمة ممنوعة.
+    // الـWorker بيقراه بالـService Account (بيتخطى القواعد)، والزائر مالوش أي وصول.
+    match /secrets/{d} { allow get, write: if admin(); allow list: if false; }
+
+
+    match /customers/{id} {
+      allow get: if true;
+      allow list, update, delete: if admin();
+      allow create: if request.resource.data.keys().hasOnly(['name','phone','stamps','rewards','created','birthday'])
+        && request.resource.data.stamps == 0 && request.resource.data.rewards == 0
+        && request.resource.data.name is string && request.resource.data.name.size() < 60;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "konafa-w-qahwa-card",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/worker.test.mjs test/ui.test.mjs" }
+}

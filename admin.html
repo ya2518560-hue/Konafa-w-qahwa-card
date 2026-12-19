@@ -22,6 +22,13 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
 .big{font-size:30px;font-weight:800;text-align:center;margin:6px 0}
 .lk{display:inline-block;padding:6px 12px;border-radius:10px;background:#1f8a4c;color:#fff;text-decoration:none;font-size:13px}.hide{display:none}.bad{color:#b91c1c}.mut{color:#7a6a5c;font-size:13px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.chips{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+.chips button{flex:1 1 auto;padding:7px 10px;font-size:13px;border-radius:20px}
+.chips button.on{background:#3b241b;color:#EDD8B8;border-color:#3b241b;font-weight:700}
+.kv{background:#faf6f0;border-radius:10px;padding:8px 10px}.kv b{display:block;font-size:16px}.kv span{font-size:12px;color:#7a6a5c}
+.det{border-top:1px solid #e6dccd;margin-top:10px;padding-top:10px}
+.lg{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed #e6dccd;font-size:14px}
+.lg .mut{font-size:12px}
 </style>
 </head>
 <body><main>
@@ -29,7 +36,7 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
   <label>الإيميل</label><input id="lm" type="email"><label>الباسورد</label><input id="lp" type="password">
   <button class="p" id="lgo" style="width:100%">دخول</button><div id="lerr" class="bad"></div></div>
 <div id="app" class="hide">
-  <div class="tabs"><button data-t="t1" class="on">📷 مسح</button><button data-t="t2">👥 العملاء</button><button data-t="t4">🔔 تذكيرات</button><button data-t="t5">📊 إحصائيات</button><button data-t="t3">⚙️ الكارت</button><button id="lout">خروج</button></div>
+  <div class="tabs"><button data-t="t1" class="on">📷 مسح</button><button data-t="t2">👥 العملاء</button><button data-t="t6">📜 السجل</button><button data-t="t4">🔔 تذكيرات</button><button data-t="t5">📊 إحصائيات</button><button data-t="t3">⚙️ الكارت</button><button id="lout">خروج</button></div>
 
   <div id="t1" class="c"><h2>مسح كود العميل</h2>
     <video id="v" playsinline muted></video><canvas id="cv" class="hide"></canvas><div id="ss" class="mut" style="margin-top:6px"></div>
@@ -43,7 +50,21 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
   </div>
 
   <div id="t2" class="c hide"><h2>العملاء <span class="mut" id="cnt"></span></h2>
-    <input id="q" placeholder="بحث بالاسم أو الموبايل"><div id="list"></div></div>
+    <div class="chips" id="seg"><button class="on" data-s="all">الكل</button><button data-s="today">النهارده</button><button data-s="yest">إمبارح</button><button data-s="old">أقدم</button></div>
+    <input id="q" placeholder="بحث بالاسم أو الموبايل"><div id="list"></div>
+    <div id="det" class="det hide">
+      <div class="row" style="border:0;padding-top:0"><div><b id="dnm"></b><div class="mut" id="dph"></div></div><button class="sm" id="dcl">إغلاق</button></div>
+      <div class="g2" id="dinfo"></div>
+      <div class="acts"><button class="p" id="dA1">+1 ختم</button><button id="dA2">+ عدد</button><button id="dD1">−1 (مسح ختم)</button><button class="p" id="dA3">استلام الجائزة</button></div>
+      <div id="dws" class="mut" style="text-align:center;margin-top:6px"></div>
+      <h2 style="margin:14px 0 6px">سجل العميل</h2><div id="dlog"><div class="mut">بيتحمّل…</div></div>
+    </div>
+  </div>
+
+  <div id="t6" class="c hide"><h2>سجل مسح الأختام</h2>
+    <div class="mut">كل ختم اتمسح، مين مسحه وإمتى وليه.</div>
+    <div id="dlist" style="margin-top:8px"><div class="mut">بيتحمّل…</div></div>
+    <button class="sm" id="dref" style="margin-top:10px">تحديث</button></div>
 
   <div id="t5" class="hide">
     <div class="c"><h2>النهارده</h2><div class="g2"><div class="c" style="margin:0"><div class="big" id="stN">0</div><div class="mut" style="text-align:center">عملاء جداد</div></div><div class="c" style="margin:0"><div class="big" id="stT">0</div><div class="mut" style="text-align:center">عملاء اتختموا أو استلموا</div></div></div></div>
@@ -66,8 +87,16 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
       <div class="g2"><div><label>عدد الأختام للجائزة</label><input id="cNeed" type="number" min="2" max="20"></div>
       <div><label>الجائزة</label><input id="cRew"></div>
       <div><label>لون الكارت</label><input id="cBg" type="color"></div><div><label>لون الكتابة/الأختام</label><input id="cInk" type="color"></div></div>
+      <label>رقم واتساب المحل</label><input id="cWa" type="tel" inputmode="tel" placeholder="01xxxxxxxxx">
+      <div class="mut" style="margin-top:-4px">الزرار اللي بيقول «تواصل معنا على واتساب» في كارت العميل بيفتح الرقم ده. لو سيبته فاضي، الزرار بيختفي.</div>
       <label>تغيير اللوجو</label><input id="cLogo" type="file" accept="image/*">
       <button class="p" id="save" style="width:100%">حفظ التعديلات</button><div id="sv" class="mut"></div>
+    </div>
+    <div class="c"><h2>ستاند الفرع (العميل بيختم بنفسه)</h2>
+      <label>المدة بين كل ختم والتاني (ساعات)</label><input id="cCd" type="number" min="0" max="72">
+      <div class="mut" id="stampLk">…</div><div id="stampQr" style="margin-top:8px"></div>
+      <button class="sm" id="rot" style="margin-top:8px">توليد توكن جديد للستاند</button>
+      <div class="mut" id="stampNote" style="margin-top:6px">الختم شغال من كود الستاند بس: من غيره الزرار مقفول ومفيش ختم. الكود اللي تحت هو اللي لازم يبقى مطبوع على الستاند (QR + NFC). تغيير التوكن بيوقف الستاند القديم فورًا.</div>
     </div>
     <div class="c"><h2>رابط تسجيل العملاء</h2><div class="mut" id="lk"></div><div id="qr" style="margin-top:8px"></div>
       <div class="mut">اطبع الكود ده وحطه في المحل. العميل يمسحه ويعمل كارته.</div></div>
@@ -85,8 +114,16 @@ firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=fireba
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cfgRef=db.collection("config").doc("main");
-const D={name:"كنافة وقهوة",sub:"أصل النابلسية",need:6,reward:"هديتك 🎁",welcome:"اجمع أختامك واستلم هديتك",msgAway:"وحشتنا يا {name} ☕ لسه فاضلك {left} أختام وتاخد {reward}. نورنا!",msgNudge:"فاضلك ختم واحد بس يا {name} ☕ وتاخد {reward}!",msgBday:"كل سنة وانت طيب يا {name} 🎂 هدية عيد ميلادك مستنياك عندنا!",bg:"#EDD8B8",ink:"#3b241b"};
-let cfg=D,customers=[],cur=null,unsubCur=null,subs=[],stream=null,scanning=false;
+// توكن الستاند في مستند خاص (secrets/stand) مش في config العام — القواعد بتمنع قراءته لغير الأدمن المسجّل
+const standRef=db.collection("secrets").doc("stand");
+let standTok="";
+const D={name:"كنافة وقهوة",sub:"أصل النابلسية",need:6,reward:"هديتك 🎁",welcome:"اجمع أختامك واستلم هديتك",msgAway:"وحشتنا يا {name} ☕ لسه فاضلك {left} أختام وتاخد {reward}. نورنا!",msgNudge:"فاضلك ختم واحد بس يا {name} ☕ وتاخد {reward}!",msgBday:"كل سنة وانت طيب يا {name} 🎂 هدية عيد ميلادك مستنياك عندنا!",bg:"#EDD8B8",ink:"#3b241b",cooldownHours:4,stampToken:"",whatsapp:"01299966048"};
+let cfg=D,customers=[],cur=null,detId=null,seg="all",unsubCur=null,subs=[],stream=null,scanning=false;
+const WALLET_URL="https://konafa-wallet.ya2518560.workers.dev";
+const DAY=864e5,ms=x=>x&&x.toMillis?x.toMillis():(typeof x==="number"?x:0);
+const who=()=>auth.currentUser?(auth.currentUser.email||""):"";
+const dt=ms0=>ms0?new Date(ms0).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"—";
+const clock=ms0=>ms0?new Date(ms0).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}):"—";
 
 /* دخول */
 $("lgo").onclick=async()=>{try{await auth.signInWithEmailAndPassword($("lm").value.trim(),$("lp").value);$("lerr").textContent=""}catch(e){$("lerr").textContent="بيانات الدخول غلط"}};
@@ -95,14 +132,16 @@ auth.onAuthStateChanged(u=>{
   $("login").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);
   subs.forEach(f=>f());subs=[];stopScan();
   if(!u)return;
-  subs.push(cfgRef.onSnapshot(s=>{cfg={...D,...(s.exists?s.data():{})};fill()}));
-  subs.push(db.collection("customers").orderBy("created","desc").onSnapshot(s=>{customers=s.docs.map(d=>({id:d.id,...d.data()}));list();reminders();stats()},e=>console.error(e)));
+  subs.push(cfgRef.onSnapshot(s=>{const d=s.exists?s.data():{};delete d.stampToken;cfg={...D,...d};cfg.stampToken=standTok;fill();ensureToken()}));
+  subs.push(standRef.onSnapshot(s=>{standTok=s.exists?String((s.data()||{}).token||""):"";cfg.stampToken=standTok;drawStand();ensureToken()},e=>console.error(e)));
+  subs.push(db.collection("customers").orderBy("created","desc").onSnapshot(s=>{customers=s.docs.map(d=>({id:d.id,...d.data()}));list();reminders();stats();renderDet();if(lastDel&&!$("t6").classList.contains("hide"))drawDel()},e=>console.error(e)));
   $("lk").textContent=location.href.replace(/admin\.html.*$/,"");
   $("qr").innerHTML="";new QRCode($("qr"),{text:$("lk").textContent,width:170,height:170});
 });
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x==b));
-  ["t1","t2","t3","t4","t5"].forEach(t=>$(t).classList.toggle("hide",t!=b.dataset.t));if(b.dataset.t!="t1")stopScan();
+  ["t1","t2","t3","t4","t5","t6"].forEach(t=>$(t).classList.toggle("hide",t!=b.dataset.t));if(b.dataset.t!="t1")stopScan();
+  if(b.dataset.t=="t6")loadDeletions();
 });
 
 /* سكانر */
@@ -141,7 +180,6 @@ function openCust(id){
     $("a3").disabled=c.stamps<need;$("a3").style.opacity=c.stamps<need?.4:1;
   });
 }
-const WALLET_URL="https://konafa-wallet.ya2518560.workers.dev";
 async function sync(id,msg,del){
   if(WALLET_URL==="PASTE")return{err:"WALLET_URL غير مضبوط"};
   try{const t=await auth.currentUser.getIdToken();
@@ -151,6 +189,64 @@ async function sync(id,msg,del){
 }
 const wsMsg=j=>j.err?"تعذر الاتصال بالسيرفر: "+j.err:j.saved?"تم تحديث كارت المحفظة ✔":j.ok?"العميل لسه مضافش الكارت لمحفظته":"خطأ "+(j.status||"")+": "+(j.error||"")+(j.detail?" - "+j.detail:"");
 const upd=(id,o,nd)=>db.collection("customers").doc(id).update(o).then(()=>{if(o.stamps){const e=$("ws");if(e)e.textContent="جاري تحديث المحفظة…";sync(id).then(async j=>{let x="";if(nd&&j.saved){try{x=await nudge(id)}catch(_){}}if(e)e.textContent=wsMsg(j)+x})}});
+
+/* سجل التدقيق: بيتكتب على السيرفر (Worker) — مش من المتصفح */
+async function audit(id,action,delta,extra){
+  try{
+    const t=await auth.currentUser.getIdToken();
+    const r=await fetch(WALLET_URL+"/audit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},
+      body:JSON.stringify({c:id,action,delta,by:who(),...(extra||{})})});
+    return r.ok;
+  }catch(e){return false}
+}
+async function logCall(qs){
+  const t=await auth.currentUser.getIdToken();
+  const r=await fetch(WALLET_URL+"/audit?"+qs,{headers:{Authorization:"Bearer "+t}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||r.status);
+  return j.entries||[];
+}
+
+/* حركات الكاشير */
+const cById=id=>customers.find(x=>x.id==id);
+async function addN(id,n){
+  const c=cById(id);if(!c)return;
+  n=Math.max(1,Math.trunc(n)||1);
+  const after=(+c.stamps||0)+n;
+  await upd(id,{stamps:FV.increment(n),last:FV.serverTimestamp()},true);
+  const ok=await audit(id,"stamp",n,{after});
+  if(detId==id)loadLog(id);
+  if(!ok&&$("dws"))$("dws").textContent="اتختم، بس السجل مش اتكتب (السيرفر مش متاح)";
+}
+async function del1(id){
+  const c=cById(id);if(!c)return;
+  if((+c.stamps||0)<=0)return alert("مفيش أختام تتمسح");
+  const reason=prompt("سبب مسح الختم؟","سكان من غير شراء");
+  if(reason===null)return;
+  const after=(+c.stamps||0)-1;
+  await upd(id,{stamps:FV.increment(-1)});
+  const ok=await audit(id,"delete",-1,{after,reason:reason||""});
+  if(detId==id)loadLog(id);
+  if(!ok)alert("الختم اتمسح، بس السجل مش اتكتب (السيرفر مش متاح)");
+}
+async function redeem(id){
+  const c=cById(id);if(!c)return;
+  const need=+cfg.need;
+  if((+c.stamps||0)<need)return alert("الأختام مش كفاية");
+  await upd(id,{stamps:FV.increment(-need),rewards:FV.increment(1),last:FV.serverTimestamp()},true);
+  await audit(id,"reward",-need,{after:(+c.stamps||0)-need});
+  if(detId==id)loadLog(id);
+}
+$("a1").onclick=()=>addN(cur,1);
+$("a2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)addN(cur,n)};
+$("a4").onclick=()=>del1(cur);
+$("a3").onclick=()=>redeem(cur);
+$("dA1").onclick=()=>addN(detId,1);
+$("dA2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)addN(detId,n)};
+$("dD1").onclick=()=>del1(detId);
+$("dA3").onclick=()=>redeem(detId);
+$("dcl").onclick=()=>{detId=null;$("det").classList.add("hide")};
+
 /* تنبيه "ختم واحد وتاخد الجائزة": مرة في الأسبوع بالكتير، لو العميل ضاف الكارت للمحفظة */
 async function nudge(id){
   const ref=db.collection("customers").doc(id),s=await ref.get();if(!s.exists)return"";
@@ -161,26 +257,71 @@ async function nudge(id){
   return"";
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-w]");if(!b)return;const c=customers.find(x=>x.id==b.dataset.w);if(!c)return;const j=await sync(c.id,fmt(b.dataset.k=="away"?cfg.msgAway:cfg.msgBday,c));alert(wsMsg(j))});
-$("a1").onclick=()=>upd(cur,{stamps:FV.increment(1),last:FV.serverTimestamp()},true);
-$("a2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)upd(cur,{stamps:FV.increment(n),last:FV.serverTimestamp()},true)};
-$("a4").onclick=()=>upd(cur,{stamps:FV.increment(-1)});
-$("a3").onclick=()=>upd(cur,{stamps:FV.increment(-(+cfg.need)),rewards:FV.increment(1),last:FV.serverTimestamp()});
 
-/* العملاء */
+/* العملاء: تصنيف النهارده / إمبارح / أقدم + ملف لكل عميل */
+const SEGL={all:"الكل",today:"النهارده",yest:"إمبارح",old:"أقدم"};
+const dayStart=()=>{const t=new Date();t.setHours(0,0,0,0);return t.getTime()};
+const lastMs=c=>ms(c.last)||ms(c.created);
+const bucket=c=>{const t=lastMs(c),a=dayStart();return t>=a?"today":t>=a-DAY?"yest":"old"};
+const whenTxt=c=>{const t=lastMs(c),a=dayStart();if(!t)return"لسه جديد";if(t>=a)return"النهارده "+clock(t);if(t>=a-DAY)return"إمبارح "+clock(t);return"من "+Math.floor((a-t)/DAY+1)+" يوم"};
 function list(){
-  const q=$("q").value.trim().toLowerCase(),a=customers.filter(c=>!q||(c.name+c.phone).toLowerCase().includes(q));
-  $("cnt").textContent="("+customers.length+")";
-  $("list").innerHTML=a.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><div class="mut">${esc(c.phone)} · ${c.stamps}/${cfg.need} · جوائز ${c.rewards||0}</div></div>
-  <div><button class="sm" data-o="${c.id}">فتح</button> <button class="sm" data-x="${c.id}">حذف</button></div></div>`).join("")||'<div class="mut">لا يوجد عملاء</div>';
+  const q=$("q").value.trim().toLowerCase(),cnt={all:customers.length,today:0,yest:0,old:0};
+  customers.forEach(c=>cnt[bucket(c)]++);
+  document.querySelectorAll("#seg button").forEach(b=>{const k=b.dataset.s;b.classList.toggle("on",k===seg);b.textContent=SEGL[k]+" ("+cnt[k]+")"});
+  const rows=customers.filter(c=>!q||(String(c.name)+c.phone).toLowerCase().includes(q)).filter(c=>seg==="all"||bucket(c)===seg)
+    .sort((a,b)=>lastMs(b)-lastMs(a));
+  $("cnt").textContent="("+rows.length+")";
+  $("list").innerHTML=rows.map(c=>`<div class="row" data-o="${esc(c.id)}" style="cursor:pointer"><div><b>${esc(c.name)}</b>
+  <div class="mut">${esc(c.phone)} · ${+c.stamps||0}/${cfg.need} · جوائز ${+c.rewards||0} · ${whenTxt(c)}</div></div>
+  <div style="display:flex;gap:6px;flex:0 0 auto"><button class="sm" data-o="${esc(c.id)}">فتح</button><button class="sm" data-x="${esc(c.id)}">حذف</button></div></div>`).join("")||'<div class="mut">لا يوجد عملاء</div>';
 }
 $("q").oninput=list;
+$("seg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;seg=b.dataset.s;list()};
 $("list").onclick=e=>{const o=e.target.dataset.o,x=e.target.dataset.x;
-  if(o){document.querySelector('[data-t="t1"]').click();openCust(o)}
-  if(x&&confirm("حذف العميل؟"))db.collection("customers").doc(x).delete().then(()=>sync(x,null,true))};
-
+  if(x){if(confirm("حذف العميل؟"))db.collection("customers").doc(x).delete().then(()=>sync(x,null,true));return}
+  if(o){openDet(o)}};
+function openDet(id){
+  detId=id;const c=cById(id);if(!c)return;
+  $("det").classList.remove("hide");renderDet();loadLog(id);
+  $("det").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderDet(){
+  if(!detId)return;const c=cById(detId);
+  if(!c){detId=null;$("det").classList.add("hide");return}
+  $("dnm").textContent=c.name;$("dph").textContent=c.phone+" · عضو من "+dt(ms(c.created));
+  $("dinfo").innerHTML=`<div class="kv"><b>${+c.stamps||0}/${cfg.need}</b><span>الأختام الحالية</span></div>
+  <div class="kv"><b>${+c.rewards||0}</b><span>جوائز اتسلمت</span></div>
+  <div class="kv"><b>${whenTxt(c)}</b><span>آخر حركة</span></div>
+  <div class="kv"><b>${c.birthday?esc(c.birthday):"—"}</b><span>عيد الميلاد</span></div>`;
+}
+async function loadLog(id){
+  const box=$("dlog");if(!box)return;
+  box.innerHTML='<div class="mut">بيتحمّل…</div>';
+  try{
+    const rows=await logCall("c="+encodeURIComponent(id)+"&limit=60");
+    box.innerHTML=rows.length?rows.map(logRow).join(""):'<div class="mut">مفيش حركات مسجلة على الكارت ده</div>';
+  }catch(e){box.innerHTML='<div class="mut">تعذر تحميل السجل</div>'}
+}
+const ACT={stamp:"ختم",delete:"مسح ختم",reward:"استلام جائزة",note:"ملاحظة"};
+const logRow=e=>`<div class="lg"><div><b>${ACT[e.action]||esc(e.action)} <span dir="ltr">${e.delta>0?"+"+e.delta:(e.delta||"")}</span></b>
+<div class="mut">${dt(e.ts)} · ${e.actor==="customer"?"العميل":"الكاشير"}${e.by?" ("+esc(e.by)+")":""}${e.reason?" · "+esc(e.reason):""}${e.after?" · بعدها "+e.after:""}</div></div></div>`;
+let lastDel=null;
+function drawDel(){
+  const box=$("dlist"),rows=lastDel||[];
+  box.innerHTML=rows.length?rows.map(e=>{const c=cById(e.phone);
+    return `<div class="row"><div><b>${esc(c?c.name:e.phone)}</b>
+      <div class="mut">${c?esc(e.phone)+" · ":""}${dt(e.ts)} · ${esc(e.by||"")}${e.reason?" · "+esc(e.reason):""}</div></div>
+      <button class="sm" data-o="${esc(e.phone)}">فتح</button></div>`}).join(""):'<div class="mut">مفيش مسح أختام مسجل</div>';
+}
+async function loadDeletions(){
+  const box=$("dlist");box.innerHTML='<div class="mut">بيتحمّل…</div>';
+  try{lastDel=await logCall("recent=1&limit=100");drawDel()}
+  catch(e){box.innerHTML='<div class="mut">تعذر تحميل السجل</div>'}
+}
+$("dref").onclick=loadDeletions;
+$("dlist").onclick=e=>{const b=e.target.closest("[data-o]");if(b)openDet(b.dataset.o)};
 
 /* تذكيرات */
-const DAY=864e5,ms=x=>x&&x.toMillis?x.toMillis():0;
 const waNum=p=>{p=String(p).replace(/\D/g,"");return p.startsWith("0")?"20"+p.slice(1):p};
 const fmt=(t,c)=>String(t).replace(/\{name\}/g,c.name).replace(/\{left\}/g,Math.max(0,cfg.need-c.stamps)).replace(/\{reward\}/g,cfg.reward);
 const wa=(c,t)=>"https://wa.me/"+waNum(c.phone)+"?text="+encodeURIComponent(fmt(t,c));
@@ -210,17 +351,39 @@ function stats(){
   $("stTop").innerHTML=customers.slice().sort((x,y)=>(y.stamps||0)-(x.stamps||0)).slice(0,5).map(c=>`<div class="row"><b>${esc(c.name)}</b><span class="mut">${esc(c.phone)} · ${+c.stamps||0}/${need}</span></div>`).join("")||'<div class="mut">لا يوجد عملاء</div>';
 }
 
-/* إعدادات الكارت */
-function fill(){
-  if(document.activeElement&&["cName","cSub","cWel","cNeed","cRew","mAway","mBday","mNudge","aDays"].includes(document.activeElement.id))return;
-  $("cName").value=cfg.name;$("cSub").value=cfg.sub;$("cWel").value=cfg.welcome;$("cNeed").value=cfg.need;$("cRew").value=cfg.reward;$("cBg").value=cfg.bg;$("cInk").value=cfg.ink;$("mAway").value=cfg.msgAway;$("mBday").value=cfg.msgBday;$("mNudge").value=cfg.msgNudge;list();reminders();
+/* إعدادات الكارت + ستاند الختم */
+const baseUrl=()=>location.href.replace(/admin\.html.*$/,"").replace(/[?#].*$/,"");
+const standUrl=()=>baseUrl()+(cfg.stampToken?"?t="+encodeURIComponent(cfg.stampToken):"");
+function drawStand(){
+  $("stampLk").textContent=cfg.stampToken?standUrl():"التوكن فاضي — الختم مقفول للجميع لحد ما يتولّد توكن";
+  $("stampQr").innerHTML="";
+  if(cfg.stampToken)new QRCode($("stampQr"),{text:standUrl(),width:170,height:170});
 }
+function fill(){
+  if(document.activeElement&&["cName","cSub","cWel","cNeed","cRew","mAway","mBday","mNudge","aDays","cCd","cWa"].includes(document.activeElement.id))return;
+  $("cName").value=cfg.name;$("cSub").value=cfg.sub;$("cWel").value=cfg.welcome;$("cNeed").value=cfg.need;$("cRew").value=cfg.reward;$("cBg").value=cfg.bg;$("cInk").value=cfg.ink;$("mAway").value=cfg.msgAway;$("mBday").value=cfg.msgBday;$("mNudge").value=cfg.msgNudge;$("cCd").value=+cfg.cooldownHours||4;$("cWa").value=cfg.whatsapp||"";
+  drawStand();list();reminders();
+}
+const makeToken=()=>(crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):String(Math.random()).slice(2)).slice(0,10);
+let tokenBusy=false;
+async function ensureToken(){
+  if(tokenBusy||cfg.stampToken)return;
+  tokenBusy=true;
+  try{await standRef.set({token:makeToken()},{merge:true});
+    $("stampNote").textContent="اتولّد توكن للستاند تلقائيًا. اطبع الكود اللي تحت على الستاند (QR + NFC) — من غيره مفيش حد يقدر يختم.";}
+  catch(e){$("stampNote").textContent="مش قادر أحفظ توكن الستاند. جرّب تدوس «توليد توكن جديد»."}
+  tokenBusy=false;
+}
+$("rot").onclick=async()=>{
+  if(!confirm("تحذير: التوكن الحالي هيبطّل فورًا، والستاند المطبوع (الQR وتاج الNFC) مش هيختم خالص لحد ما تطبع الكود الجديد. تكمل؟"))return;
+  try{await standRef.set({token:makeToken()},{merge:true});alert("التوكن اتغير. اطبع الكود الجديد على الستاند دلوقتي — القديم مش شغال.")}catch(e){alert("تعذر الحفظ")}
+};
 let newLogo=null;
 $("cLogo").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{
   const c=document.createElement("canvas");c.width=c.height=240;const m=Math.min(im.width,im.height);
   c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,240,240);newLogo=c.toDataURL("image/jpeg",.85)};im.src=URL.createObjectURL(f)};
 $("save").onclick=async()=>{
-  const o={name:$("cName").value,sub:$("cSub").value,welcome:$("cWel").value,need:Math.max(2,Math.min(20,+$("cNeed").value||10)),reward:$("cRew").value,bg:$("cBg").value,ink:$("cInk").value};
+  const o={name:$("cName").value,sub:$("cSub").value,welcome:$("cWel").value,need:Math.max(2,Math.min(20,+$("cNeed").value||10)),reward:$("cRew").value,bg:$("cBg").value,ink:$("cInk").value,cooldownHours:Math.max(0,Math.min(72,+$("cCd").value||4)),whatsapp:$("cWa").value.trim()};
   if(newLogo)o.logo=newLogo;
   try{await cfgRef.set(o,{merge:true});$("sv").textContent="تم الحفظ ✔ والتغيير ظهر عند العملاء";newLogo=null}catch(e){$("sv").textContent="تعذر الحفظ"}
 };
