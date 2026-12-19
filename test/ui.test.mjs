@@ -52,6 +52,7 @@ const STUB = `<script>
     u=String(u);
     if(u.indexOf("/stamp")>=0){
       window.__FETCHES.push(u);
+      if(location.search.indexOf("t=stale")>=0) return {ok:false,status:403,json:async function(){return {error:"bad-token"}}};
       return {ok:true,status:200,json:async function(){
         window.__CUST.stamps++;
         return {ok:true,stamps:window.__CUST.stamps,need:6,reward:CFG.reward,wallet:"saved"};
@@ -122,6 +123,37 @@ test("card with no stand token: stamp button disabled, hint shown, no request on
     const fails = title.split("|").filter(x => x.startsWith("FAIL"));
     assert.deepEqual(fails, [], "failed checks: " + fails.join(", "));
     assert.equal(title.split("|").filter(x => x.startsWith("PASS")).length, 12);
+  } finally { srv.closeAllConnections?.(); srv.close(); }
+});
+
+test("a stale stand token: the card says the code is old, drops it, and stays locked", { skip: CHROME ? false : "no chrome binary" }, async () => {
+  const html = buildPage(false).replace("</body>", `<script>
+  (function(){
+    var b=document.getElementById("stp"),R=[];
+    function chk(n,c,v){R.push((c?"PASS":"FAIL")+" "+n+(v!==undefined?"="+v:""))}
+    setTimeout(function(){
+      chk("enabled",b.disabled===false);
+      b.click();
+      setTimeout(function(){
+        var stm=document.getElementById("stm").textContent;
+        chk("oldCodeMessage",stm.indexOf("قديم")>=0,stm);
+        chk("locked",b.disabled===true);
+        chk("tokenGone",location.search.indexOf("t=")<0,location.search);
+        chk("stampCountUnchanged",window.__CUST.stamps===2,window.__CUST.stamps);
+        document.title="SELFTEST|"+R.join("|");
+      },900);
+    },1700);
+  })();
+  </script></body>`);
+  const { srv, port } = await serve(html);
+  try {
+    const dom = await run(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--virtual-time-budget=9000", "--dump-dom",
+      `http://127.0.0.1:${port}/?c=01000000000&t=stale`]);
+    const title = (dom.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
+    assert.ok(title.startsWith("SELFTEST|"), "page did not finish rendering: " + title.slice(0, 120));
+    const fails = title.split("|").filter(x => x.startsWith("FAIL"));
+    assert.deepEqual(fails, [], "failed checks: " + fails.join(", "));
+    assert.equal(title.split("|").filter(x => x.startsWith("PASS")).length, 5);
   } finally { srv.closeAllConnections?.(); srv.close(); }
 });
 
