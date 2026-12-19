@@ -116,7 +116,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const cfgRef=db.collection("config").doc("main");
 // توكن الستاند في مستند خاص (secrets/stand) مش في config العام — القواعد بتمنع قراءته لغير الأدمن المسجّل
 const standRef=db.collection("secrets").doc("stand");
-let standTok="";
+let standTok="",cfgReady=false,standReady=false;
 const D={name:"كنافة وقهوة",sub:"أصل النابلسية",need:6,reward:"هديتك 🎁",welcome:"اجمع أختامك واستلم هديتك",msgAway:"وحشتنا يا {name} ☕ لسه فاضلك {left} أختام وتاخد {reward}. نورنا!",msgNudge:"فاضلك ختم واحد بس يا {name} ☕ وتاخد {reward}!",msgBday:"كل سنة وانت طيب يا {name} 🎂 هدية عيد ميلادك مستنياك عندنا!",bg:"#EDD8B8",ink:"#3b241b",cooldownHours:4,stampToken:"",whatsapp:"01299966048"};
 let cfg=D,customers=[],cur=null,detId=null,seg="all",unsubCur=null,subs=[],stream=null,scanning=false;
 const WALLET_URL="https://konafa-wallet.ya2518560.workers.dev";
@@ -132,8 +132,8 @@ auth.onAuthStateChanged(u=>{
   $("login").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);
   subs.forEach(f=>f());subs=[];stopScan();
   if(!u)return;
-  subs.push(cfgRef.onSnapshot(s=>{const d=s.exists?s.data():{};delete d.stampToken;cfg={...D,...d};cfg.stampToken=standTok;fill();ensureToken()}));
-  subs.push(standRef.onSnapshot(s=>{standTok=s.exists?String((s.data()||{}).token||""):"";cfg.stampToken=standTok;drawStand();ensureToken()},e=>console.error(e)));
+  subs.push(cfgRef.onSnapshot(s=>{const d=s.exists?s.data():{};delete d.stampToken;cfg={...D,...d};cfg.stampToken=standTok;cfgReady=true;fill();maybeToken()}));
+  subs.push(standRef.onSnapshot(s=>{standTok=s.exists?String((s.data()||{}).token||""):"";cfg.stampToken=standTok;standReady=true;drawStand();maybeToken()},e=>console.error(e)));
   subs.push(db.collection("customers").orderBy("created","desc").onSnapshot(s=>{customers=s.docs.map(d=>({id:d.id,...d.data()}));list();reminders();stats();renderDet();if(lastDel&&!$("t6").classList.contains("hide"))drawDel()},e=>console.error(e)));
   $("lk").textContent=location.href.replace(/admin\.html.*$/,"");
   $("qr").innerHTML="";new QRCode($("qr"),{text:$("lk").textContent,width:170,height:170});
@@ -366,6 +366,8 @@ function fill(){
 }
 const makeToken=()=>(crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):String(Math.random()).slice(2)).slice(0,10);
 let tokenBusy=false;
+// متولّدش توكن غير لما نكون قارينا الاتنين (الإعدادات + التوكن) — وإلا كل فتحة للوحة كانت هتغيّر توكن الستاند المطبوع
+function maybeToken(){if(cfgReady&&standReady)ensureToken()}
 async function ensureToken(){
   if(tokenBusy||cfg.stampToken)return;
   tokenBusy=true;
