@@ -133,7 +133,7 @@ auth.onAuthStateChanged(u=>{
   subs.forEach(f=>f());subs=[];stopScan();
   if(!u)return;
   subs.push(cfgRef.onSnapshot(s=>{const d=s.exists?s.data():{};delete d.stampToken;cfg={...D,...d};cfg.stampToken=standTok;cfgReady=true;fill();maybeToken()}));
-  subs.push(standRef.onSnapshot(s=>{standTok=s.exists?String((s.data()||{}).token||""):"";cfg.stampToken=standTok;standReady=true;drawStand();maybeToken()},e=>console.error(e)));
+  subs.push(standRef.onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;/*قراءة من الكاش المحلي مش من السيرفر — متتحسبش*/standTok=s.exists?String((s.data()||{}).token||""):"";cfg.stampToken=standTok;standReady=true;drawStand();maybeToken()},e=>console.error(e)));
   subs.push(db.collection("customers").orderBy("created","desc").onSnapshot(s=>{customers=s.docs.map(d=>({id:d.id,...d.data()}));list();reminders();stats();renderDet();if(lastDel&&!$("t6").classList.contains("hide"))drawDel()},e=>console.error(e)));
   $("lk").textContent=location.href.replace(/admin\.html.*$/,"");
   $("qr").innerHTML="";new QRCode($("qr"),{text:$("lk").textContent,width:170,height:170});
@@ -371,7 +371,12 @@ function maybeToken(){if(cfgReady&&standReady)ensureToken()}
 async function ensureToken(){
   if(tokenBusy||cfg.stampToken)return;
   tokenBusy=true;
-  try{await standRef.set({token:makeToken()},{merge:true});
+  try{
+    // اتأكد من السيرفر الأول: لو فيه توكن موجود منعرضهوش وبنغيّرهوش
+    const srv=await standRef.get({source:"server"});
+    const cur=srv.exists?String((srv.data()||{}).token||""):"";
+    if(cur){standTok=cur;cfg.stampToken=cur;drawStand();tokenBusy=false;return;}
+    await standRef.set({token:makeToken()},{merge:true});
     $("stampNote").textContent="اتولّد توكن للستاند تلقائيًا. اطبع الكود اللي تحت على الستاند (QR + NFC) — من غيره مفيش حد يقدر يختم.";}
   catch(e){$("stampNote").textContent="مش قادر أحفظ توكن الستاند. جرّب تدوس «توليد توكن جديد»."}
   tokenBusy=false;
