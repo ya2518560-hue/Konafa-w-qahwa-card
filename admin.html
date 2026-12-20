@@ -10,7 +10,8 @@ body{margin:0;background:#f4efe8;color:#2b1d17;font-family:system-ui,-apple-syst
 main{max-width:560px;margin:0 auto}
 h2{font-size:17px;margin:0 0 10px}
 .c{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid #e6dccd}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs button{flex:1 1 auto;min-width:64px;padding:8px 6px;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.tabs button{flex:1 1 auto;min-width:64px;padding:8px 6px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.tico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
 button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #cdbba4;background:#fff;color:#2b1d17;cursor:pointer}
 button.p,.tabs button.on{background:#3b241b;color:#EDD8B8;border-color:#3b241b;font-weight:700}
 button.sm{padding:5px 9px;font-size:13px}
@@ -36,20 +37,9 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
   <label>الإيميل</label><input id="lm" type="email"><label>الباسورد</label><input id="lp" type="password">
   <button class="p" id="lgo" style="width:100%">دخول</button><div id="lerr" class="bad"></div></div>
 <div id="app" class="hide">
-  <div class="tabs"><button data-t="t1" class="on">📷 مسح</button><button data-t="t2">👥 العملاء</button><button data-t="t6">📜 السجل</button><button data-t="t4">🔔 تذكيرات</button><button data-t="t5">📊 إحصائيات</button><button data-t="t3">⚙️ الكارت</button><button id="lout">خروج</button></div>
+  <div class="tabs"><button data-t="t2" class="on"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.2" cy="8" r="3.2"/><path d="M3.6 19.2c0-3.1 2.5-5.2 5.6-5.2s5.6 2.1 5.6 5.2"/><circle cx="17.2" cy="9.2" r="2.5"/><path d="M16.2 14.4c2.5.3 4.2 2 4.2 4.8"/></svg>العملاء</button><button data-t="t6"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M9.5 12.5h6M9.5 16h6M9.5 9h3"/></svg>السجل</button><button data-t="t4"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 16.2V11a5.8 5.8 0 0 1 11.6 0v5.2l1.6 2.1H4.6z"/><path d="M10 20.2a2.1 2.1 0 0 0 4 0"/></svg>تذكيرات</button><button data-t="t5"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.2V3.8M4 20.2h16.2"/><path d="M7.6 17.4v-4.6M12 17.4V8.2M16.4 17.4v-2.8"/></svg>إحصائيات</button><button data-t="t3"><svg class="tico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.4" width="18" height="11.2" rx="2.6"/><path d="M3 10.4h18"/></svg>الكارت</button><button id="lout">خروج</button></div>
 
-  <div id="t1" class="c"><h2>مسح كود العميل</h2>
-    <video id="v" playsinline muted></video><canvas id="cv" class="hide"></canvas><div id="ss" class="mut" style="margin-top:6px"></div>
-    <button class="p" id="scan" style="width:100%;margin-top:8px">ابدأ المسح</button>
-    <div id="sy" class="mut" style="margin-top:8px"></div><div id="res" class="hide">
-      <div class="big" id="rn"></div><div class="mut" id="rp" style="text-align:center"></div>
-      <div class="big" id="rs"></div>
-      <div class="acts"><button class="p" id="a1">+1 ختم</button><button id="a2">+ عدد</button>
-      <button id="a3" class="p">استلام الجائزة</button><button id="a4">−1</button></div><div id="ws" class="mut" style="text-align:center;margin-top:8px"></div>
-    </div>
-  </div>
-
-  <div id="t2" class="c hide"><h2>العملاء <span class="mut" id="cnt"></span></h2>
+  <div id="t2" class="c"><h2>العملاء <span class="mut" id="cnt"></span></h2>
     <div class="chips" id="seg"><button class="on" data-s="all">الكل</button><button data-s="today">النهارده</button><button data-s="yest">إمبارح</button><button data-s="old">أقدم</button></div>
     <input id="q" placeholder="بحث بالاسم أو الموبايل"><div id="list"></div>
     <div id="det" class="det hide">
@@ -105,7 +95,6 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 /* >>> نفس إعدادات Firebase اللي في index.html <<< */
@@ -118,7 +107,7 @@ const cfgRef=db.collection("config").doc("main");
 const standRef=db.collection("secrets").doc("stand");
 let standTok="",cfgReady=false,standReady=false;
 const D={name:"كنافة وقهوة",sub:"أصل النابلسية",need:6,reward:"هديتك 🎁",welcome:"اجمع أختامك واستلم هديتك",msgAway:"وحشتنا يا {name} ☕ لسه فاضلك {left} أختام وتاخد {reward}. نورنا!",msgNudge:"فاضلك ختم واحد بس يا {name} ☕ وتاخد {reward}!",msgBday:"كل سنة وانت طيب يا {name} 🎂 هدية عيد ميلادك مستنياك عندنا!",bg:"#EDD8B8",ink:"#3b241b",cooldownHours:4,stampToken:"",whatsapp:"01299966048"};
-let cfg=D,customers=[],cur=null,detId=null,seg="all",unsubCur=null,subs=[],stream=null,scanning=false;
+let cfg=D,customers=[],detId=null,seg="all",unsubCur=null,subs=[],stream=null,scanning=false;
 const WALLET_URL="https://konafa-wallet.ya2518560.workers.dev";
 const DAY=864e5,ms=x=>x&&x.toMillis?x.toMillis():(typeof x==="number"?x:0);
 const who=()=>auth.currentUser?(auth.currentUser.email||""):"";
@@ -130,7 +119,7 @@ $("lgo").onclick=async()=>{try{await auth.signInWithEmailAndPassword($("lm").val
 $("lout").onclick=()=>auth.signOut();
 auth.onAuthStateChanged(u=>{
   $("login").classList.toggle("hide",!!u);$("app").classList.toggle("hide",!u);
-  subs.forEach(f=>f());subs=[];stopScan();
+  subs.forEach(f=>f());subs=[];
   if(!u)return;
   subs.push(cfgRef.onSnapshot(s=>{const d=s.exists?s.data():{};delete d.stampToken;cfg={...D,...d};cfg.stampToken=standTok;cfgReady=true;fill();maybeToken()}));
   subs.push(standRef.onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;/*قراءة من الكاش المحلي مش من السيرفر — متتحسبش*/standTok=s.exists?String((s.data()||{}).token||""):"";cfg.stampToken=standTok;standReady=true;drawStand();maybeToken()},e=>console.error(e)));
@@ -140,46 +129,10 @@ auth.onAuthStateChanged(u=>{
 });
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x==b));
-  ["t1","t2","t3","t4","t5","t6"].forEach(t=>$(t).classList.toggle("hide",t!=b.dataset.t));if(b.dataset.t!="t1")stopScan();
+  ["t2","t3","t4","t5","t6"].forEach(t=>$(t).classList.toggle("hide",t!=b.dataset.t));
   if(b.dataset.t=="t6")loadDeletions();
 });
 
-/* سكانر */
-async function startScan(){
-  $("res").classList.add("hide");
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){return alert("اسمح للكاميرا من المتصفح")}
-  $("v").srcObject=stream;await $("v").play();scanning=true;$("ss").textContent="وجّه الكاميرا على كود كارت العميل (من موبايل تاني)، وزوّد سطوع شاشته";tick();$("scan").textContent="إيقاف";
-}
-function stopScan(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("scan").textContent="ابدأ المسح"}
-$("scan").onclick=()=>scanning?stopScan():startScan();
-let useBD="BarcodeDetector" in window,BD=null;
-try{if(useBD)BD=new BarcodeDetector({formats:["qr_code"]})}catch(e){useBD=false}
-function got(t){
-  if(t.startsWith("KQ:")){stopScan();$("ss").textContent="";openCust(t.slice(3));return true}
-  $("ss").textContent="الكود ده مش كارت عميل: "+t.slice(0,40);return false;
-}
-async function tick(){
-  if(!scanning)return;const v=$("v"),c=$("cv");
-  try{
-    if(v.readyState===4&&v.videoWidth){
-      if(useBD){const r=await BD.detect(v);if(r.length&&got(r[0].rawValue))return}
-      else{const k=Math.min(1,640/v.videoWidth);c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
-        const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);
-        const im=x.getImageData(0,0,c.width,c.height),r=jsQR(im.data,c.width,c.height,{inversionAttempts:"attemptBoth"});
-        if(r&&got(r.data))return}
-    }
-  }catch(e){if(useBD)useBD=false}
-  if(scanning)setTimeout(()=>requestAnimationFrame(tick),80);
-}
-function openCust(id){
-  if(unsubCur)unsubCur();cur=id;
-  unsubCur=db.collection("customers").doc(id).onSnapshot(s=>{
-    if(!s.exists){$("res").classList.add("hide");return alert("العميل غير موجود")}
-    const c=s.data(),need=+cfg.need;$("res").classList.remove("hide");
-    $("rn").textContent=c.name;$("rp").textContent=c.phone;$("rs").textContent=c.stamps+" / "+need+(c.rewards?"  (جوائز: "+c.rewards+")":"");
-    $("a3").disabled=c.stamps<need;$("a3").style.opacity=c.stamps<need?.4:1;
-  });
-}
 async function sync(id,msg,del){
   if(WALLET_URL==="PASTE")return{err:"WALLET_URL غير مضبوط"};
   try{const t=await auth.currentUser.getIdToken();
@@ -187,7 +140,7 @@ async function sync(id,msg,del){
     const j=await r.json().catch(()=>({}));return{status:r.status,...j}}
   catch(e){return{err:String(e.message||e)}}
 }
-const wsMsg=j=>j.err?"تعذر الاتصال بالسيرفر: "+j.err:j.saved?"تم تحديث كارت المحفظة ✔":j.ok?"العميل لسه مضافش الكارت لمحفظته":"خطأ "+(j.status||"")+": "+(j.error||"")+(j.detail?" - "+j.detail:"");
+const wsMsg=j=>j.err?"تعذر الاتصال بالسيرفر: "+j.err:j.saved?"تم تحديث كارت المحفظة":j.ok?"العميل لسه مضافش الكارت لمحفظته":"خطأ "+(j.status||"")+": "+(j.error||"")+(j.detail?" - "+j.detail:"");
 const upd=(id,o,nd)=>db.collection("customers").doc(id).update(o).then(()=>{if(o.stamps){const e=$("ws");if(e)e.textContent="جاري تحديث المحفظة…";sync(id).then(async j=>{let x="";if(nd&&j.saved){try{x=await nudge(id)}catch(_){}}if(e)e.textContent=wsMsg(j)+x})}});
 
 /* سجل التدقيق: بيتكتب على السيرفر (Worker) — مش من المتصفح */
@@ -237,10 +190,6 @@ async function redeem(id){
   await audit(id,"reward",-need,{after:(+c.stamps||0)-need});
   if(detId==id)loadLog(id);
 }
-$("a1").onclick=()=>addN(cur,1);
-$("a2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)addN(cur,n)};
-$("a4").onclick=()=>del1(cur);
-$("a3").onclick=()=>redeem(cur);
 $("dA1").onclick=()=>addN(detId,1);
 $("dA2").onclick=()=>{const n=parseInt(prompt("كام ختم تضيف؟","2"));if(n>0)addN(detId,n)};
 $("dD1").onclick=()=>del1(detId);
@@ -392,7 +341,7 @@ $("cLogo").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Imag
 $("save").onclick=async()=>{
   const o={name:$("cName").value,sub:$("cSub").value,welcome:$("cWel").value,need:Math.max(2,Math.min(20,+$("cNeed").value||10)),reward:$("cRew").value,bg:$("cBg").value,ink:$("cInk").value,cooldownHours:Math.max(0,Math.min(72,+$("cCd").value||4)),whatsapp:$("cWa").value.trim()};
   if(newLogo)o.logo=newLogo;
-  try{await cfgRef.set(o,{merge:true});$("sv").textContent="تم الحفظ ✔ والتغيير ظهر عند العملاء";newLogo=null}catch(e){$("sv").textContent="تعذر الحفظ"}
+  try{await cfgRef.set(o,{merge:true});$("sv").textContent="تم الحفظ والتغيير ظهر عند العملاء";newLogo=null}catch(e){$("sv").textContent="تعذر الحفظ"}
 };
 </script>
 </body>
