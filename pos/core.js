@@ -96,12 +96,49 @@
     return lines.reduce(function (s, l) { return s + lineTotal(l); }, 0);
   }
 
+  // All money arguments and results are integer piasters.
+  function calculateChange(total, tendered) {
+    if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(tendered) || tendered < 0) {
+      throw new Error("bad cash amount");
+    }
+    return Math.max(0, tendered - total);
+  }
+
+  // amount value is piasters; percent value is a percentage. Round to the nearest piastre.
+  function calculateDiscount(subtotal, type, value) {
+    if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || !isFinite(value) || value < 0) {
+      throw new Error("bad discount");
+    }
+    var amount;
+    if (type === "amount") {
+      if (!Number.isSafeInteger(value)) throw new Error("bad discount amount");
+      amount = value;
+    } else if (type === "percent") {
+      if (value > 100) throw new Error("discount percent too high");
+      amount = Math.round(subtotal * value / 100);
+    } else {
+      throw new Error("bad discount type");
+    }
+    if (amount < 0 || amount >= subtotal) throw new Error("discount must be less than subtotal");
+    return amount;
+  }
+
+  function orderDiscount(o) {
+    return o && o.discount && typeof o.discount === "object" ? (o.discount.amount || 0) : 0;
+  }
+
+  function orderSubtotal(o) {
+    return o && Number.isSafeInteger(o.subtotal) ? o.subtotal : (o ? o.total : 0);
+  }
+
   function totals(orders) {
-    var cash = 0, insta = 0;
+    var cash = 0, insta = 0, subtotal = 0, discounts = 0;
     (orders || []).forEach(function (o) {
       if (o.pay === "insta") insta += o.total; else cash += o.total;
+      subtotal += orderSubtotal(o);
+      discounts += orderDiscount(o);
     });
-    return { cash: cash, insta: insta, total: cash + insta, count: (orders || []).length };
+    return { cash: cash, insta: insta, total: cash + insta, count: (orders || []).length, subtotal: subtotal, discounts: discounts };
   }
 
   // lines: [{itemId, name, variantId, variant, price, qty}]
@@ -123,14 +160,24 @@
       if (!(l.qty > 0)) throw new Error("bad qty");
       if (!(l.price >= 0)) throw new Error("bad price");
     });
+    var subtotal = orderTotal(lines);
+    var discount = null;
+    var discountAmount = 0;
+    if (opts.discount && opts.discount.value > 0) {
+      discountAmount = calculateDiscount(subtotal, opts.discount.type, opts.discount.value);
+      discount = { type: opts.discount.type, value: opts.discount.value, amount: discountAmount };
+    }
+    var total = subtotal - discountAmount;
+    if (total <= 0) throw new Error("zero total");
     var order = {
       id: "o" + (opts.now || new Date().toISOString()) + "-" + Math.random().toString(36).slice(2, 7),
       ts: opts.now || new Date().toISOString(),
       pay: opts.pay,
-      lines: lines,
-      total: orderTotal(lines)
+      lines: clone(lines),
+      subtotal: subtotal,
+      discount: discount,
+      total: total
     };
-    if (order.total <= 0) throw new Error("zero total");
     state.orders.push(order);
     return order;
   }
@@ -168,6 +215,8 @@
       end: end,
       cash: t.cash,
       insta: t.insta,
+      subtotal: t.subtotal,
+      discounts: t.discounts,
       total: t.total,
       count: t.count,
       items: itemStats(state.orders),
@@ -216,15 +265,27 @@
   }
 
   function reportText(day) {
-    var t = { cash: day.cash, insta: day.insta, total: day.total };
+    var discountTotal = day.discounts || 0;
+    var subtotal = Number.isSafeInteger(day.subtotal) ? day.subtotal : day.total + discountTotal;
     var out = [];
     out.push("تقفيل يوم " + fmtDate(day.end));
     out.push("من " + fmtTime(day.start) + " لـ " + fmtTime(day.end));
     out.push("");
-    out.push("كاش: " + fmtEGP(t.cash));
-    out.push("إنستاباي: " + fmtEGP(t.insta));
-    out.push("الإجمالي: " + fmtEGP(t.total));
+    if (discountTotal > 0) {
+      out.push("قبل الخصم: " + fmtEGP(subtotal));
+      out.push("الخصومات: -" + fmtEGP(discountTotal));
+    }
+    out.push("كاش: " + fmtEGP(day.cash));
+    out.push("إنستاباي: " + fmtEGP(day.insta));
+    out.push("الإجمالي: " + fmtEGP(day.total));
     out.push("عدد الطلبات: " + day.count);
+    if (day.orders && day.orders.some(function (o) { return orderDiscount(o) > 0; })) {
+      out.push("");
+      out.push("خصم كل طلب:");
+      day.orders.forEach(function (o, i) {
+        if (orderDiscount(o) > 0) out.push("- طلب " + (i + 1) + ": -" + fmtEGP(orderDiscount(o)) + " · بعد الخصم " + fmtEGP(o.total));
+      });
+    }
     if (day.items && day.items.length) {
       out.push("");
       out.push("الأصناف:");
@@ -244,6 +305,8 @@
     menuStats: menuStats,
     lineTotal: lineTotal,
     orderTotal: orderTotal,
+    calculateChange: calculateChange,
+    calculateDiscount: calculateDiscount,
     totals: totals,
     makeLines: makeLines,
     addOrder: addOrder,

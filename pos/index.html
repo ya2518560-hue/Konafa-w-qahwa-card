@@ -179,6 +179,18 @@
   .field input:focus,.field select:focus{border-color:var(--olive)}
   .inline-num{display:flex; align-items:center; gap:6px}
   .inline-num input{width:118px; text-align:right; direction:ltr}
+  .discount-box{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:9px}
+  .discount-inputs{display:flex;gap:8px}
+  .discount-inputs select{width:42%;min-width:110px}
+  .discount-inputs input{flex:1;min-width:0;text-align:right;direction:ltr}
+  .cart-breakdown{margin-top:8px}
+  .money-line{display:flex;justify-content:space-between;gap:10px;padding:4px 2px;font-size:13.5px;color:var(--muted)}
+  .money-line.discount{color:var(--danger);font-weight:700}
+  .change-box{background:#E4F1E9;border:1.5px solid #BBD8C5;border-radius:12px;padding:12px;margin:10px 0}
+  .change-box label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:5px}
+  .change-box input{width:100%;padding:12px;border-radius:11px;border:1.5px solid var(--line);background:#fff;direction:ltr;text-align:right}
+  .change-result{font-size:22px;font-weight:800;color:var(--cash);margin-top:8px}
+  .change-result.short{color:var(--danger)}
 
   /* toast */
   .toast{
@@ -235,7 +247,15 @@ var C = window.KQCore;
 var KEY = "kq_pos_v1";
 
 var state = load();
-var ui = { tab: "sell", cat: C.CATS[0], cart: (state.draft || []), sheetOpen: false };
+var ui = {
+  tab: "sell",
+  cat: C.CATS[0],
+  cart: (state.draft || []),
+  discount: state.draftDiscount || { type: "amount", value: "" },
+  cashMode: false,
+  cashReceived: "",
+  sheetOpen: false
+};
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -299,6 +319,7 @@ function closeSheet() {
   document.getElementById("sheetWrap").hidden = true;
   document.getElementById("sheet").innerHTML = "";
   ui.sheetOpen = false;
+  ui.cashMode = false; ui.cashReceived = "";
   hideToast();
   renderCartBar();
 }
@@ -354,8 +375,89 @@ function renderSell() {
 /* ---------- cart ---------- */
 function cartTotals() {
   var qty = ui.cart.reduce(function (s, l) { return s + l.qty; }, 0);
-  var total = C.orderTotal(ui.cart);
-  return { qty: qty, total: total };
+  var subtotal = C.orderTotal(ui.cart);
+  var finance = cartFinancials();
+  return { qty: qty, subtotal: subtotal, total: finance.valid ? finance.total : subtotal };
+}
+function parseMoneyPiasters(value) {
+  if (String(value).trim() === "") return null;
+  var n = Number(value);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+function cartFinancials() {
+  var subtotal = C.orderTotal(ui.cart);
+  var type = ui.discount.type || "amount";
+  var raw = String(ui.discount.value == null ? "" : ui.discount.value).trim();
+  if (!raw || Number(raw) === 0) return { valid: true, subtotal: subtotal, discount: null, discountAmount: 0, total: subtotal };
+  var value = Number(raw);
+  if (!isFinite(value) || value < 0) return { valid: false, subtotal: subtotal, error: "اكتب خصم صحيح." };
+  if (type === "amount") value = Math.round(value * 100);
+  try {
+    var amount = C.calculateDiscount(subtotal, type, value);
+    return { valid: true, subtotal: subtotal, discount: { type: type, value: value }, discountAmount: amount, total: subtotal - amount };
+  } catch (e) {
+    return { valid: false, subtotal: subtotal, error: "الخصم لازم يكون أقل من إجمالي الطلب." };
+  }
+}
+function cartSummaryHtml(finance) {
+  var lines = "";
+  if (finance.valid && finance.discountAmount > 0) {
+    lines += '<div class="money-line"><span>قبل الخصم</span><b>' + C.fmtEGP(finance.subtotal) + "</b></div>" +
+      '<div class="money-line discount"><span>الخصم</span><b dir="ltr">−' + C.fmtEGP(finance.discountAmount) + "</b></div>";
+  } else if (!finance.valid) {
+    lines += '<div class="warn" style="margin:8px 0">' + esc(finance.error) + "</div>";
+  }
+  return '<div class="cart-breakdown">' + lines +
+    '<div class="total-card" style="margin-top:8px">الإجمالي<span class="val" id="cartTotal">' +
+    C.fmtEGP(finance.valid ? finance.total : finance.subtotal) + "</span></div></div>";
+}
+function updateCashChange() {
+  var output = document.getElementById("cashChangeResult");
+  if (!output) return;
+  var finance = cartFinancials();
+  var received = parseMoneyPiasters(ui.cashReceived);
+  output.classList.remove("short");
+  if (!finance.valid) {
+    output.textContent = finance.error;
+    output.classList.add("short");
+  } else if (received == null) {
+    output.textContent = "الباقي للعميل: أدخل المبلغ المستلم";
+    output.classList.add("short");
+  } else if (received < finance.total) {
+    output.textContent = "ناقص " + C.fmtEGP(finance.total - received);
+    output.classList.add("short");
+  } else {
+    output.textContent = "الباقي للعميل: " + C.fmtEGP(C.calculateChange(finance.total, received));
+  }
+}
+function renderCashPanel() {
+  var panel = document.getElementById("cashPanel");
+  if (!panel) return;
+  panel.hidden = !ui.cashMode;
+  if (ui.cashMode) {
+    panel.innerHTML = '<div class="change-box"><label for="cashReceived">العميل دفع كام كاش؟</label>' +
+      '<input id="cashReceived" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال: 200" value="' + esc(ui.cashReceived) + '">' +
+      '<div class="change-result" id="cashChangeResult" aria-live="polite"></div></div>';
+    document.getElementById("cashReceived").oninput = function () {
+      ui.cashReceived = this.value;
+      updateCashChange();
+    };
+    updateCashChange();
+  }
+  var cash = document.querySelector('[data-pay="cash"]');
+  if (cash) {
+    cash.querySelector("small").textContent = ui.cashMode ? "بعد ما تراجع الباقي" : "خلصت";
+    cash.querySelector("span").textContent = ui.cashMode ? "تأكيد الكاش" : "كاش";
+  }
+}
+function renderCartSummary() {
+  var finance = cartFinancials();
+  var summary = document.getElementById("cartSummary");
+  if (summary) summary.innerHTML = cartSummaryHtml(finance);
+  document.querySelectorAll("[data-pay]").forEach(function (b) { b.disabled = !finance.valid; });
+  if (ui.cashMode) renderCashPanel();
+  return finance;
 }
 function renderCartBar() {
   var t = cartTotals();
@@ -399,7 +501,7 @@ function openItem(itemId) {
 }
 function bindClose() {
   document.getElementById("sheet").querySelectorAll("[data-close]").forEach(function (b) {
-    b.addEventListener("click", closeSheet);
+    b.onclick = closeSheet;
   });
 }
 
@@ -415,17 +517,36 @@ function cartLineHtml(l, i) {
 
 function openCart() {
   if (!ui.cart.length) return;
-  var t = cartTotals();
   openSheet(
     '<div class="sheet-head"><h3>السلة</h3><button class="x" data-close>✕</button></div>' +
     '<div id="cartLines">' + ui.cart.map(cartLineHtml).join("") + "</div>" +
-    '<div class="total-card" style="margin-top:8px">الإجمالي<span class="val" id="cartTotal">' + C.fmtEGP(t.total) + "</span></div>" +
+    '<div class="discount-box"><div class="field" style="margin:0"><label for="discountType">خصم على الطلب (اختياري)</label>' +
+    '<div class="discount-inputs"><select id="discountType" aria-label="نوع الخصم"><option value="amount">مبلغ بالجنيه</option><option value="percent">نسبة مئوية ٪</option></select>' +
+    '<input id="discountValue" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" aria-label="قيمة الخصم" value="' + esc(ui.discount.value) + '"></div></div></div>' +
+    '<div id="cartSummary"></div>' +
+    '<div id="cashPanel" hidden></div>' +
     '<div class="pay-actions">' +
     '<button class="pay-btn cash" data-pay="cash"><small>خلصت</small><span>كاش</span></button>' +
     '<button class="pay-btn insta" data-pay="insta"><small>خلصت</small><span>إنستاباي</span></button>' +
     "</div>" +
     '<button class="btn btn-ghost btn-block" data-clear style="margin-top:10px">فضّي السلة</button>'
   );
+  var type = document.getElementById("discountType");
+  type.value = ui.discount.type || "amount";
+  var value = document.getElementById("discountValue");
+  type.onchange = function () {
+    ui.discount.type = this.value;
+    ui.discount.value = value.value;
+    state.draftDiscount = ui.discount;
+    save(); renderCartSummary(); updateCashChange();
+  };
+  value.oninput = function () {
+    ui.discount.type = type.value;
+    ui.discount.value = this.value;
+    state.draftDiscount = ui.discount;
+    save(); renderCartSummary();
+  };
+  renderCartSummary();
   bindCartSheet();
 }
 
@@ -433,44 +554,66 @@ function bindCartSheet() {
   bindClose();
   var sheet = document.getElementById("sheet");
   sheet.querySelectorAll("[data-inc]").forEach(function (b) {
-    b.addEventListener("click", function () {
+    b.onclick = function () {
       ui.cart[+b.getAttribute("data-inc")].qty += 1;
       state.draft = ui.cart; save(); haptic(12); refreshCartSheet();
-    });
+    };
   });
   sheet.querySelectorAll("[data-dec]").forEach(function (b) {
-    b.addEventListener("click", function () {
+    b.onclick = function () {
       var i = +b.getAttribute("data-dec");
       ui.cart[i].qty -= 1;
       if (ui.cart[i].qty <= 0) ui.cart.splice(i, 1);
       state.draft = ui.cart; save(); haptic(12); refreshCartSheet();
-    });
+    };
   });
   sheet.querySelectorAll("[data-pay]").forEach(function (b) {
-    b.addEventListener("click", function () { completeSale(b.getAttribute("data-pay")); });
+    b.onclick = function () {
+      var pay = b.getAttribute("data-pay");
+      if (pay === "insta") { completeSale("insta"); return; }
+      if (!ui.cashMode) {
+        ui.cashMode = true;
+        renderCashPanel();
+        var field = document.getElementById("cashReceived");
+        if (field) { field.focus(); field.select(); }
+        return;
+      }
+      var finance = renderCartSummary();
+      var received = parseMoneyPiasters(ui.cashReceived);
+      if (!finance.valid) { toast(finance.error); return; }
+      if (received == null) { toast("اكتب المبلغ اللي استلمته"); return; }
+      if (received < finance.total) { toast("المبلغ أقل من إجمالي الطلب"); return; }
+      completeSale("cash");
+    };
   });
   var clear = sheet.querySelector("[data-clear]");
-  if (clear) clear.addEventListener("click", function () {
-    ui.cart = []; state.draft = []; save(); closeSheet(); render(); toast("اتفضت السلة");
-  });
+  if (clear) clear.onclick = function () {
+    ui.cart = []; ui.discount = { type: "amount", value: "" }; ui.cashMode = false; ui.cashReceived = "";
+    state.draft = []; state.draftDiscount = ui.discount; save(); closeSheet(); render(); toast("اتفضت السلة");
+  };
 }
 
 function refreshCartSheet() {
-  if (!ui.cart.length) { closeSheet(); render(); return; }
+  if (!ui.cart.length) {
+    ui.discount = { type: "amount", value: "" }; ui.cashMode = false; ui.cashReceived = "";
+    state.draft = []; state.draftDiscount = ui.discount; save(); closeSheet(); render(); return;
+  }
   var lines = document.getElementById("cartLines");
   if (lines) lines.innerHTML = ui.cart.map(cartLineHtml).join("");
-  var tot = document.getElementById("cartTotal");
-  if (tot) tot.textContent = C.fmtEGP(C.orderTotal(ui.cart));
+  renderCartSummary();
   bindCartSheet();
   renderCartBar();
 }
 
 function completeSale(pay) {
   if (!ui.cart.length) return;
+  var finance = cartFinancials();
+  if (!finance.valid) { toast(finance.error); return; }
   var order;
-  try { order = C.addOrder(state, { lines: ui.cart, pay: pay, now: new Date().toISOString() }); }
+  try { order = C.addOrder(state, { lines: ui.cart, pay: pay, discount: finance.discount, now: new Date().toISOString() }); }
   catch (e) { toast("مش عارف أسجل الطلب — راجع السلة"); return; }
-  ui.cart = []; state.draft = [];
+  ui.cart = []; ui.discount = { type: "amount", value: "" }; ui.cashMode = false; ui.cashReceived = "";
+  state.draft = []; state.draftDiscount = ui.discount;
   save(); closeSheet(); render();
   toast("تم البيع · " + C.PAY[pay] + " " + C.fmtEGP(order.total), {
     undo: function () {
@@ -494,7 +637,8 @@ function renderToday() {
         return '<div class="li">' +
           '<span class="badge ' + o.pay + '">' + C.PAY[o.pay] + "</span>" +
           '<div class="t"><b>' + o.lines.map(function (l) { return esc(l.name) + (l.qty > 1 ? " ×" + l.qty : ""); }).join(" + ") + "</b>" +
-          '<span>' + C.fmtTime(o.ts) + " · " + o.lines.reduce(function (s, l) { return s + l.qty; }, 0) + " قطعة</span></div>" +
+          '<span>' + C.fmtTime(o.ts) + " · " + o.lines.reduce(function (s, l) { return s + l.qty; }, 0) + " قطعة" +
+          (o.discount && o.discount.amount > 0 ? " · خصم " + C.fmtEGP(o.discount.amount) : "") + "</span></div>" +
           '<span class="amt">' + C.fmtEGP(o.total) + "</span>" +
           '<button class="x" style="width:32px;height:32px;font-size:14px" data-del="' + esc(o.id) + '" aria-label="امسح">✕</button>' +
           "</div>";
@@ -517,6 +661,7 @@ function renderToday() {
     '<div class="paycard insta"><div class="lbl">إنستاباي</div><div class="val">' + C.fmtEGP(t.insta) + "</div></div>" +
     "</div>" +
     '<div class="total-card" style="margin-top:9px"><div><div class="small" style="opacity:.75">إجمالي اليوم</div><div class="small" style="opacity:.75">' + t.count + " طلب</div></div><span class=\"val\">" + C.fmtEGP(t.total) + "</span></div>" +
+    (t.discounts > 0 ? '<div class="cart-breakdown"><div class="money-line"><span>قبل الخصم</span><b>' + C.fmtEGP(t.subtotal) + '</b></div><div class="money-line discount"><span>خصومات اليوم</span><b dir="ltr">−' + C.fmtEGP(t.discounts) + '</b></div></div>' : "") +
     '<div class="row" style="gap:8px;margin-top:12px">' +
     '<button class="btn btn-dark" style="flex:1" id="closeDay">تقفيل اليوم</button>' +
     '<button class="btn btn-ghost" id="copyDay" style="flex:1">نسخ التقرير</button>' +
@@ -544,7 +689,8 @@ function renderToday() {
   document.getElementById("copyDay").addEventListener("click", function () {
     var txt = C.reportText({
       start: state.shift.start, end: new Date().toISOString(),
-      cash: t.cash, insta: t.insta, total: t.total, count: t.count,
+      cash: t.cash, insta: t.insta, subtotal: t.subtotal, discounts: t.discounts,
+      total: t.total, count: t.count, orders: state.orders,
       items: C.itemStats(state.orders)
     });
     copyText(txt);
@@ -561,6 +707,7 @@ function openCloseDay() {
     '<div class="paycard insta"><div class="lbl">إنستاباي</div><div class="val">' + C.fmtEGP(t.insta) + "</div></div>" +
     "</div>" +
     '<div class="total-card" style="margin-top:9px"><div><div class="small" style="opacity:.75">الإجمالي</div><div class="small" style="opacity:.75">' + t.count + " طلب</div></div><span class=\"val\">" + C.fmtEGP(t.total) + "</span></div>" +
+    (t.discounts > 0 ? '<div class="cart-breakdown"><div class="money-line"><span>قبل الخصم</span><b>' + C.fmtEGP(t.subtotal) + '</b></div><div class="money-line discount"><span>الخصومات</span><b dir="ltr">−' + C.fmtEGP(t.discounts) + '</b></div></div>' : "") +
     '<p class="kpi-note">بعد التقفيل الأرقام بتبدأ من صفر، والتقرير بيتحفظ في «أيام فاتت» على نفس الموبايل.</p>' +
     '<button class="btn btn-dark btn-block" id="doClose">' + (t.count ? "أيوه، اقفل اليوم" : "اقفل اليوم (فاضي)") + "</button>" +
     '<p class="kpi-note">مش متأكد من الأرقام؟ اقفل الشيت وراجع الطلبات الأول.</p>'

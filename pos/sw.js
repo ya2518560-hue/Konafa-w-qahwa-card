@@ -1,6 +1,6 @@
 /* Konafa w Qahwa POS — offline cache.
    The app never talks to a server; this only makes sure the files open with no network. */
-var CACHE = "kq-pos-v2";
+var CACHE = "kq-pos-v3";
 var FILES = ["./index.html", "./core.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
