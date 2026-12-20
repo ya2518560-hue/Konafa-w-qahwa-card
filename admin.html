@@ -41,6 +41,14 @@ video{width:100%;border-radius:12px;background:#000;max-height:50vh}
 
   <div id="t2" class="c"><h2>العملاء <span class="mut" id="cnt"></span></h2>
     <div class="chips" id="seg"><button class="on" data-s="all">الكل</button><button data-s="today">النهارده</button><button data-s="yest">إمبارح</button><button data-s="old">أقدم</button></div>
+    <button class="sm" id="addOpen" style="width:100%;margin:0 0 8px">+ إضافة عميل (كارت جديد)</button>
+    <div id="addBox" class="hide" style="border:1px dashed #e6dccd;border-radius:12px;padding:10px;margin:0 0 8px">
+      <label>اسم العميل</label><input id="aNm" maxlength="59" placeholder="الاسم">
+      <label>رقم الموبايل</label><input id="aPh" type="tel" inputmode="tel" placeholder="01xxxxxxxxx">
+      <button class="p" id="addGo" style="width:100%">إنشاء الكارت</button>
+      <div id="addMsg" class="bad"></div>
+      <div class="mut" style="margin-top:6px">الكارت بيتعمل بأختام صفر، وأول ما العميل يكتب رقمه في صفحة الكارت هيلاقيه جاهز.</div>
+    </div>
     <input id="q" placeholder="بحث بالاسم أو الموبايل"><div id="list"></div>
     <div id="det" class="det hide">
       <div class="row" style="border:0;padding-top:0"><div><b id="dnm"></b><div class="mut" id="dph"></div></div><button class="sm" id="dcl">إغلاق</button></div>
@@ -229,6 +237,31 @@ $("seg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;seg=b.dat
 $("list").onclick=e=>{const o=e.target.dataset.o,x=e.target.dataset.x;
   if(x){if(confirm("حذف العميل؟"))db.collection("customers").doc(x).delete().then(()=>sync(x,null,true));return}
   if(o){openDet(o)}};
+/* إنشاء كارت لعميل من الأدمن — بنفس شكل مستند العميل اللي صفحة الكارت بتكتبه (المعرّف = الرقم) */
+const normPhone=v=>{let p=String(v||"").trim().replace(/[٠-٩]/g,x=>"٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/\D/g,"");
+  if(p.startsWith("0020"))p="0"+p.slice(4);else if(p.startsWith("20")&&p.length==12)p="0"+p.slice(2);return p};
+const addMsg=(t,bad)=>{const e=$("addMsg");e.textContent=t;e.className=bad?"bad":"mut"};
+$("addOpen").onclick=()=>{const b=$("addBox");b.classList.toggle("hide");if(!b.classList.contains("hide"))$("aNm").focus()};
+$("aNm").onkeydown=e=>{if(e.key==="Enter")$("aPh").focus()};
+$("aPh").onkeydown=e=>{if(e.key==="Enter")$("addGo").click()};
+$("addGo").onclick=async()=>{
+  const btn=$("addGo");if(btn.disabled)return;
+  const name=$("aNm").value.trim(),p=normPhone($("aPh").value),old=btn.textContent;
+  addMsg("",true);
+  if(!name){addMsg("اكتب اسم العميل",true);return}
+  if(p.length<8){addMsg("اكتب رقم موبايل صحيح",true);return}
+  btn.disabled=true;btn.textContent="بينشئ…";
+  try{
+    const ref=db.collection("customers").doc(p),s=await ref.get();
+    if(s.exists){addMsg("الرقم ده متسجل قبل كده — فتحت كارته",true);openDet(p);return}
+    await ref.set({name,phone:p,stamps:0,rewards:0,birthday:"",created:FV.serverTimestamp()});
+    $("aNm").value="";$("aPh").value="";$("addBox").classList.add("hide");
+    $("q").value="";seg="all";list();
+    addMsg("اتعمل كارت لـ "+name+" — رقمه "+p);
+    let n=0;const iv=setInterval(()=>{if(cById(p)){clearInterval(iv);openDet(p)}else if(++n>24)clearInterval(iv)},250);
+  }catch(e){addMsg("حصلت مشكلة — جرّب تاني",true)}
+  finally{btn.disabled=false;btn.textContent=old}
+};
 function openDet(id){
   detId=id;const c=cById(id);if(!c)return;
   $("det").classList.remove("hide");renderDet();loadLog(id);
