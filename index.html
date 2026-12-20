@@ -99,6 +99,30 @@ input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(199,
 .flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(circle at 50% 34%,rgba(255,244,214,.9),transparent 62%)}
 .flash.go{animation:fl .7s ease-out}
 @keyframes fl{0%{opacity:.85}100%{opacity:0}}
+/* ---- شاشة مسح كود الستاند ---- */
+.scanwrap{position:fixed;inset:0;z-index:80;background:#000;opacity:0;transition:opacity .22s ease}
+.scanwrap.in{opacity:1}
+.scanwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanwrap::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 130px 44px rgba(0,0,0,.8)}
+.scanbar{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 16px;z-index:2;background:linear-gradient(rgba(0,0,0,.7),transparent)}
+.scanbar .t{color:var(--cream);font-weight:800;font-size:15px}
+.scanx{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:15px;font-weight:800;line-height:1;cursor:pointer}
+.vf{position:absolute;left:50%;top:46%;width:min(74vw,270px);aspect-ratio:1;transform:translate(-50%,-50%);z-index:2}
+.vf span{position:absolute;width:26px;height:26px;border:3px solid var(--gold2);border-radius:5px}
+.vf .tl{left:0;top:0;border-right:0;border-bottom:0}.vf .tr{right:0;top:0;border-left:0;border-bottom:0}
+.vf .bl{left:0;bottom:0;border-right:0;border-top:0}.vf .br{right:0;bottom:0;border-left:0;border-top:0}
+.vf .laser{position:absolute;left:6px;right:6px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);box-shadow:0 0 14px 3px rgba(231,193,115,.75);animation:sweep 2.1s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes sweep{0%{top:6px;opacity:0}12%{opacity:1}50%{top:calc(100% - 9px);opacity:1}62%{opacity:0}100%{top:6px;opacity:0}}
+.scanhint{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:2;text-align:center;color:var(--cream);font-size:13.5px;font-weight:700;padding:12px 24px;line-height:1.65;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.scanhint b{display:block;color:var(--gold2);font-size:12px;font-weight:700;opacity:.9;margin-top:6px}
+.scanerr{color:#ffcfcf}
+#stp.scanmode{background-image:linear-gradient(135deg,#4a2c20,#7a4b2c)}
+#stp.scanmode::before{animation-duration:2.6s}
+.card.full{box-shadow:0 26px 70px rgba(0,0,0,.6),0 0 0 2px rgba(199,154,58,.5),0 0 46px rgba(199,154,58,.28)}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);z-index:90;background:rgba(29,19,16,.95);color:var(--cream);font-weight:800;font-size:14px;padding:11px 18px;border-radius:999px;border:1px solid rgba(199,154,58,.55);box-shadow:0 10px 26px rgba(0,0,0,.5);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.in{opacity:1;transform:translate(-50%,0)}
+.bico{width:19px;height:19px;vertical-align:-3px;margin-inline-end:7px;opacity:.95}
+.tic{width:15px;height:15px;vertical-align:-2px;margin-inline-end:5px;color:#2f7d4f}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}
   .card{opacity:1!important;transform:none!important}.splash{display:none!important}}
 </style>
@@ -113,6 +137,13 @@ setTimeout(function(){
   window.__booted=true;if(window.__onBoot)window.__onBoot();
 },1250);
 </script>
+<div class="scanwrap hide" id="scanwrap">
+  <video id="scv" playsinline muted></video>
+  <div class="scanbar"><button class="scanx" id="scanx" aria-label="إغلاق">✕</button><div class="t">امسح كود الستاند</div></div>
+  <div class="vf"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span><span class="laser"></span></div>
+  <div class="scanhint" id="scanhint">وجّه الكاميرا على الكود اللي على الستاند<b>الختم بيتسجل لوحده أول ما الكود يبان</b></div>
+</div>
+<div class="toast" id="toast"></div>
 <div class="wrap"><div class="card" id="card">
 <div class="flash" id="flash"></div>
 <div class="hero"><img id="logo" class="logo" src="logo.png" alt=""><h1 id="nm"></h1><div class="sub" id="sb"></div></div>
@@ -134,12 +165,14 @@ setTimeout(function(){
     <button id="stp" class="stampbtn">اختم زيارتك ☕</button>
     <div class="stm" id="stm"></div>
     <button id="gw" class="wallet hide"><svg class="wicon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="12" width="36" height="26" rx="7" fill="#fff"/><rect x="11" y="18" width="6" height="14" rx="2" fill="#4285F4"/><rect x="19" y="18" width="6" height="14" rx="2" fill="#EA4335"/><rect x="27" y="18" width="6" height="14" rx="2" fill="#FBBC05"/><rect x="35" y="18" width="4" height="14" rx="2" fill="#34A853"/></svg><span>أضف الكارت إلى Google Wallet</span></button>
-    <a id="wa" class="invite hide" href="#" target="_blank" rel="noopener"><svg class="wicon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#25D366"/><path fill="#fff" d="M24 11.5c-6.9 0-12.5 5.6-12.5 12.5 0 2.2.6 4.3 1.7 6.2L11.5 36.5l6.5-1.7c1.8 1 3.9 1.5 6 1.5 6.9 0 12.5-5.6 12.5-12.5S30.9 11.5 24 11.5zm0 22.6c-1.9 0-3.7-.5-5.3-1.5l-.4-.2-3.9 1 1-3.8-.3-.4a10.3 10.3 0 0 1-1.6-5.6c0-5.7 4.7-10.4 10.4-10.4s10.4 4.7 10.4 10.4S29.7 34.1 24 34.1zm5.7-7.8c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.3 5.2 4.5 3.1 1.2 3.1.8 3.7.8.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.3z"/></svg><span>تواصل معنا على واتساب</span></a>
+    <button id="install" class="invite hide" type="button"><svg class="wicon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><rect x="7" y="2.4" width="10" height="19.2" rx="2.6"/><path d="M12 7.4v5.2M9.7 10.2h4.6"/></svg><span>أضف الكارت للشاشة الرئيسية</span></button>
+<a id="wa" class="invite hide" href="#" target="_blank" rel="noopener"><svg class="wicon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#25D366"/><path fill="#fff" d="M24 11.5c-6.9 0-12.5 5.6-12.5 12.5 0 2.2.6 4.3 1.7 6.2L11.5 36.5l6.5-1.7c1.8 1 3.9 1.5 6 1.5 6.9 0 12.5-5.6 12.5-12.5S30.9 11.5 24 11.5zm0 22.6c-1.9 0-3.7-.5-5.3-1.5l-.4-.2-3.9 1 1-3.8-.3-.4a10.3 10.3 0 0 1-1.6-5.6c0-5.7 4.7-10.4 10.4-10.4s10.4 4.7 10.4 10.4S29.7 34.1 24 34.1zm5.7-7.8c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.3 5.2 4.5 3.1 1.2 3.1.8 3.7.8.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.1-.3-.2-.6-.3z"/></svg><span>تواصل معنا على واتساب</span></a>
     <div id="ios" class="ios hide">لإضافة الكارت على شاشة الموبايل: اضغط زر المشاركة في Safari ثم "إضافة إلى الشاشة الرئيسية". <button id="iosx">تمام</button></div>
   </div>
 </div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 /* >>> الصق إعدادات Firebase هنا <<< */
 const firebaseConfig={apiKey:"AIzaSyBQH9qXBtI7KYK_Hh_yx65aPwa7y5_J3vA",authDomain:"konafa-w-qahwa.firebaseapp.com",projectId:"konafa-w-qahwa",storageBucket:"konafa-w-qahwa.firebasestorage.app",messagingSenderId:"205051978898",appId:"1:205051978898:web:ff94e9c482eb1ffc92b24b"};
@@ -167,7 +200,7 @@ function render(){
   const wa=waNum(cfg.whatsapp);
   $("wa").classList.toggle("hide",!cust||!wa);
   if(wa)$("wa").href="https://wa.me/"+wa;
-  $("ios").classList.toggle("hide",!cust||!(window.__iosHint&&window.__iosHint()));
+  syncInstall();
   if(!cust)return;
   const need=Math.max(1,+cfg.need||6),have=Math.min(cust.stamps,need),full=cust.stamps>=need;
   $("hi").textContent="أهلاً، "+cust.name;
@@ -176,23 +209,27 @@ function render(){
   const cells=$("gr").children;
   for(let i=0;i<cells.length;i++){const on=i<have;cells[i].classList.toggle("f",on);cells[i].textContent=on?"☕":""}
   $("fill").style.width=Math.round(have/need*100)+"%";
-  $("rwt").innerHTML=full?"كارتك اكتمل 🎉<b>استلم مكافأتك من الكاشير</b>":("مع اكتمال "+need+" أختام<b>مكافأتك تنتظرك</b>");
+  $("rwt").innerHTML=full?'<svg class="tic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7.6 12.3 3 3 5.8-6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>كارتك اكتمل<b>استلم مكافأتك من الكاشير</b>':("مع اكتمال "+need+" أختام<b>مكافأتك تنتظرك</b>");
   $("rchip").textContent=cfg.reward;
   stampUI();
 }
-/* الختم: الضغط بيعدي على السيرفر، والقاعدة (٤ ساعات) بتتحقق هناك. جوّه المدة مفيش أي رسالة. */
+/* الختم: الضغط بيعدي على السيرفر، والقاعدة (٤ ساعات) بتتحقق هناك. */
+const CAMICON='<svg class="bico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9A2.6 2.6 0 0 1 6.6 6.4h1.1l1-1.7h5.6l1 1.7h1.1A2.6 2.6 0 0 1 19 9v6.4a2.6 2.6 0 0 1-2.6 2.6H6.6A2.6 2.6 0 0 1 4 15.4V9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="11.5" cy="12.2" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 function stampUI(){
   const b=$("stp"),m=$("stm");if(!b)return;
   if(!cust){b.disabled=true;m.textContent="";return}
   const need=Math.max(1,+cfg.need||6),now=Date.now(),last=msOf(cust.lastStampAt);
   const full=cust.stamps>=need,cooling=(last>0&&now<last+CDms())||now<lockUntil;
-  const locked=full||cooling,justDone=now<doneUntil;
-  b.disabled=locked||justDone;
-  b.classList.toggle("done",justDone);
-  b.textContent=justDone?"تم الختم ☕":"اختم زيارتك ☕";
-  b.classList.toggle("pulse",!locked&&!justDone);
-  if(justDone){m.textContent="";return}
-  m.textContent=staleTok?"الكود اللي مسحته قديم — امسح كود الستاند الحالي عند الكاشير":"";
+  const stamped=now<doneUntil||cooling,locked=full||cooling,needScan=!STOKEN&&!locked&&!stamped;
+  b.disabled=locked||now<doneUntil;
+  b.classList.toggle("done",stamped);
+  b.classList.toggle("scanmode",needScan);
+  b.classList.toggle("pulse",!locked&&now>=doneUntil);
+  b.innerHTML=stamped?"تم الختم ☕":full?"الكارت اكتمل":needScan?CAMICON+"<span>امسح كود الستاند</span>":"اختم زيارتك ☕";
+  $("card").classList.toggle("full",full);
+  if(stamped){m.textContent="";return}
+  if(full){m.textContent="استلم مكافأتك من الكاشير";return}
+  m.textContent=staleTok?"الكود ده قديم — امسح كود الستاند الحالي":needScan?"امسح الكود اللي على الستاند عشان تختم":"";
 }
 function ripple(e){
   const b=$("stp"),r=document.createElement("span");r.className="ripple";
@@ -215,6 +252,7 @@ function sparks(el){
 }
 function celebrate(stamps,need){
   doneUntil=Date.now()+6000;
+  buzz(30);
   // keep the local copy in step so a slow snapshot cannot redraw the old count
   cust={...cust,stamps:stamps,lastStampAt:{toMillis:()=>Date.now()}};
   const idx=Math.min(stamps,need)-1,el=$("gr").children[idx];
@@ -240,38 +278,123 @@ $("go").onclick=async()=>{
     cid=p;localStorage.setItem("cid",cid);history.replaceState(null,"","?c="+cid+(STOKEN?"&t="+encodeURIComponent(STOKEN):""));watch();
   }catch(e){$("er").textContent="حصلت مشكلة، حاول تاني"}
 };
+/* ---- مسح كود الستاند من جوّه الكارت ---- */
+let scStream=null,scRun=false,scBD=null,scCv=null;
+try{if("BarcodeDetector" in window)scBD=new BarcodeDetector({formats:["qr_code"]})}catch(_){scBD=null}
+const ourHost=()=>location.host;
+function tokOf(t){
+  t=String(t||"").trim();if(!t)return"";
+  const m=t.match(/[?&#]t=([A-Za-z0-9_-]{4,64})/);if(m)return m[1];
+  if(!/^https?:/i.test(t)&&/^[A-Za-z0-9_-]{6,64}$/.test(t))return t;
+  return"";
+}
+// كود الستاند القديم (لينك الكارت من غير توكن) بيتقبل زي ما هو — السيرفر بيقبله no-token
+function isOurCardLink(t){try{const u=new URL(t);return u.host===ourHost()||/standeg\.com$/i.test(u.host)}catch(_){return false}}
+function buzz(ms){try{if(typeof navigator.vibrate==="function")navigator.vibrate(ms||30)}catch(_){}}
+function toast(m){const t=$("toast");if(!t)return;t.textContent=m;t.classList.add("in");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("in"),2600)}
+async function openScan(){
+  if(!cust||!cid)return;
+  const w=$("scanwrap");w.classList.remove("hide");requestAnimationFrame(()=>w.classList.add("in"));
+  $("scanhint").innerHTML="وجّه الكاميرا على الكود اللي على الستاند<b>الختم بيتسجل لوحده أول ما الكود يبان</b>";
+  try{scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){closeScan();$("stm").textContent="مش قادر أفتح الكاميرا — اسمح للكاميرا من إعدادات المتصفح";return}
+  const v=$("scv");try{v.srcObject=scStream;await v.play()}catch(_){}
+  scRun=true;scanTick();
+}
+function closeScan(){
+  scRun=false;
+  if(scStream){scStream.getTracks().forEach(t=>t.stop());scStream=null}
+  const v=$("scv");if(v)v.srcObject=null;
+  const w=$("scanwrap");w.classList.remove("in");setTimeout(()=>{if(!scRun)w.classList.add("hide")},220);
+}
+async function scanTick(){
+  if(!scRun)return;
+  const v=$("scv");
+  try{
+    if(v&&v.readyState===4&&v.videoWidth){
+      let txt="";
+      if(scBD){const r=await scBD.detect(v);if(r.length)txt=r[0].rawValue}
+      else{
+        scCv=scCv||document.createElement("canvas");
+        const k=Math.min(1,640/v.videoWidth);scCv.width=Math.round(v.videoWidth*k);scCv.height=Math.round(v.videoHeight*k);
+        const x=scCv.getContext("2d",{willReadFrequently:true});x.drawImage(v,0,0,scCv.width,scCv.height);
+        const im=x.getImageData(0,0,scCv.width,scCv.height);
+        const r=window.jsQR?jsQR(im.data,scCv.width,scCv.height,{inversionAttempts:"attemptBoth"}):null;
+        if(r)txt=r.data;
+      }
+      if(txt){
+        const tok=tokOf(txt);
+        if(tok){scRun=false;closeScan();doStamp(tok,{fromScan:true});return}
+        if(isOurCardLink(txt)){scRun=false;closeScan();doStamp("",{fromScan:true});return}
+        $("scanhint").innerHTML='<span class="scanerr">الكود ده مش كود الستاند</span><b>امسح الكود اللي على الستاند عند الكاشير</b>';
+      }
+    }
+  }catch(e){if(scBD)scBD=null}
+  if(scRun)setTimeout(()=>requestAnimationFrame(scanTick),90);
+}
+$("scanx").onclick=closeScan;
+
 $("stp").onpointerdown=()=>{if(!$("stp").disabled)$("stp").classList.add("press")};
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>$("stp").addEventListener(ev,()=>$("stp").classList.remove("press")));
-$("stp").onclick=async e=>{
-  if(!cid||$("stp").disabled)return;
-  $("stp").disabled=true;$("stp").classList.remove("pulse");ripple(e);
+async function doStamp(tok,o){
+  o=o||{};
+  if(!cid)return;
+  const b=$("stp");
+  b.disabled=true;b.classList.remove("pulse");
+  if(o.ev&&o.ev.clientX!==undefined)ripple(o.ev);
   try{
-    const post=async()=>{const r=await fetch(WALLET_URL+"/stamp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:cid,t:STOKEN})});return await r.json().catch(()=>({}))};
-    let j=await post();
-    // توكن قديم (ستانب مطبوع قبل تغيير التوكن): بنشيله وبنختم عادي من غير توكن
-    if(j.error==="bad-token"){badTok=true;staleTok=true;STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid));j=await post()}
-    // الكارت لسه بيتكتب في قاعدة البيانات (أول مرة): نستنى لحظة ونجرب تاني بدل ما نقول للعميل حصلت مشكلة
-    if(j.error==="no-customer"){await new Promise(r=>setTimeout(r,900));j=await post()}
+    const post=async t=>{const r=await fetch(WALLET_URL+"/stamp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({c:cid,t:t||""})});return await r.json().catch(()=>({}))};
+    let j=await post(tok);
+    // توكن قديم في لينك الكارت (ستانب مطبوع قبل تغيير التوكن): بنشيله وبنختم عادي من غير توكن
+    if(j.error==="bad-token"&&!o.fromScan){staleTok=true;STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid));j=await post("")}
+    // الكارت لسه بيتكتب في قاعدة البيانات (أول مرة): نستنى لحظة ونجرب تاني
+    if(j.error==="no-customer"){await new Promise(r=>setTimeout(r,900));j=await post(tok)}
     if(j.ok){
       staleTok=false;
       celebrate(j.stamps||cust.stamps+1,j.need||+cfg.need);
+      toast("تم الختم ☕");
       // شيل التوكن من العنوان: الكارت اللي على الشاشة الرئيسية بعد كده ما يقدرش يختم من أي مكان
       STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid));
     }
     else if(j.reason==="cooldown"){lockUntil=Date.now()+CDms()}
-    else if(j.error==="bad-token"){badTok=true;staleTok=true;STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid))}
+    else if(j.reason==="full"){lockUntil=Date.now()+CDms()}
+    else if(j.error==="bad-token"){staleTok=true;STOKEN="";history.replaceState(null,"","?c="+encodeURIComponent(cid))}
     else {$("stm").textContent="حصلت مشكلة، حاول تاني"}
   }catch(err){$("stm").textContent="مفيش اتصال، حاول تاني"}
   stampUI();
+}
+$("stp").onclick=async e=>{
+  if(!cid||$("stp").disabled)return;
+  if(!STOKEN){openScan();return}
+  ripple(e);doStamp(STOKEN,{ev:e});
 };
+setInterval(()=>{if(cust)stampUI()},20000);
 $("gw").onclick=async()=>{try{const r=await fetch(WALLET_URL+"/link?c="+encodeURIComponent(cid)),j=await r.json();if(j.url)location.href=j.url;else alert("تعذر إنشاء الكارت")}catch(e){alert("تعذر الاتصال")}};
 function boot(){booted=true;render()}
 window.__onBoot=boot;if(window.__booted)boot();
-(function(){
-  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
-  window.__iosHint=()=>ios&&!standalone&&!localStorage.getItem("iosx");
-  $("iosx").onclick=()=>{localStorage.setItem("iosx","1");$("ios").classList.add("hide")};
-})();
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isInstalled=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: minimal-ui)").matches;
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;syncInstall()});
+window.addEventListener("appinstalled",()=>{installEvt=null;syncInstall()});
+function canOfferInstall(){
+  if(!cust||isInstalled())return false;
+  if(installEvt)return true;
+  return IS_IOS&&!localStorage.getItem("iosx");
+}
+function syncInstall(){const b=$("install");if(b)b.classList.toggle("hide",!canOfferInstall())}
+$("install").onclick=async()=>{
+  if(installEvt){
+    try{
+      installEvt.prompt();
+      const c=await installEvt.userChoice;
+      if(c&&c.outcome==="accepted"){installEvt=null;syncInstall()}
+    }catch(_){}
+    return;
+  }
+  if(IS_IOS){$("ios").classList.remove("hide")}
+};
+$("iosx").onclick=()=>{localStorage.setItem("iosx","1");$("ios").classList.add("hide");syncInstall()};
 render();
 </script>
 </body>
